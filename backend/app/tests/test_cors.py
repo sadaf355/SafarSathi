@@ -18,3 +18,14 @@ def test_arbitrary_vercel_origin_is_not_allowed():
 def test_configured_origin_is_allowed():
     response = client.get("/api/health", headers={"Origin": "http://localhost:5173"})
     assert response.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+
+def test_trailing_slash_in_cors_origins_is_normalized():
+    settings = Settings(
+        _env_file=None,
+        cors_origins="https://safar-sathi-swart.vercel.app/, http://localhost:5173/",
+    )
+    assert settings.cors_origin_list == [
+        "https://safar-sathi-swart.vercel.app",
+        "http://localhost:5173",
+    ]

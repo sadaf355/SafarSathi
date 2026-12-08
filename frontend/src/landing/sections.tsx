@@ -371,7 +371,7 @@ export function FaqSection() {
 
 // ---- 9. Final CTA + 10. Footer ------------------------------------------------------
 
-export function FinalCta({ onGetStarted, onWatchDemo }: { onGetStarted: () => void; onWatchDemo: () => void }) {
+export function FinalCta({ onGetStarted, onWatchDemo, demoBusy = false, demoError = null }: { onGetStarted: () => void; onWatchDemo: () => void; demoBusy?: boolean; demoError?: string | null }) {
   return (
     <section className="px-4 py-20 sm:px-8">
       <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[28px] shadow-lift">
@@ -381,10 +381,13 @@ export function FinalCta({ onGetStarted, onWatchDemo }: { onGetStarted: () => vo
           <div className="max-w-xl text-white">
             <h2 className="font-display text-3xl font-extrabold leading-tight sm:text-4xl">Same destinations. Fewer disruptions.</h2>
             <p className="mt-3 text-white/90">Let Safar Sathi watch over your next journey — and recover it when plans change.</p>
+            {demoError && <p role="alert" className="mt-3 rounded-lg bg-white/95 px-3 py-2 text-xs text-danger shadow-card">{demoError}</p>}
           </div>
           <div className="flex flex-wrap gap-3">
             <button onClick={onGetStarted} className="btn bg-white px-6 py-3.5 text-base text-brand shadow-card hover:bg-brand-light">Get Started <ArrowRight className="h-5 w-5" /></button>
-            <button onClick={onWatchDemo} className="btn border border-white/50 bg-white/10 px-6 py-3.5 text-base text-white backdrop-blur hover:bg-white/20"><PlayCircle className="h-5 w-5" /> Watch Demo</button>
+            <button onClick={onWatchDemo} disabled={demoBusy} className="btn border border-white/50 bg-white/10 px-6 py-3.5 text-base text-white backdrop-blur hover:bg-white/20 disabled:opacity-60">
+              <PlayCircle className="h-5 w-5" /> {demoBusy ? 'Starting Demo...' : 'Watch Demo'}
+            </button>
           </div>
         </div>
       </div>

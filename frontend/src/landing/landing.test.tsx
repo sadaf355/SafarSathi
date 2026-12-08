@@ -54,4 +54,15 @@ describe('LandingPage', () => {
     expect(screen.getByRole('tab', { name: /trains/i })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText(/Rail connections re-checked/)).toBeInTheDocument();
   });
+
+  it('shows waking notice, busy state, and errors for Watch Demo', () => {
+    const { rerender } = render(<LandingPage onGetStarted={() => {}} onWatchDemo={() => {}} demoBusy demoWaking />);
+    const demoButtons = screen.getAllByRole('button', { name: /starting demo/i });
+    expect(demoButtons.length).toBe(2);
+    demoButtons.forEach((btn) => expect(btn).toBeDisabled());
+    expect(screen.getByText(/Waking up the Safar Sathi server/)).toBeInTheDocument();
+
+    rerender(<LandingPage onGetStarted={() => {}} onWatchDemo={() => {}} demoError="Could not reach the SafarSathi backend." />);
+    expect(screen.getAllByRole('alert')[0]).toHaveTextContent('Could not reach the SafarSathi backend.');
+  });
 });

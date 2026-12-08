@@ -5,11 +5,14 @@ import { HeroWorld } from '@/landing/hero/HeroWorld';
 import type { HeroFocus } from '@/landing/hero/HeroScene';
 import { phaseCaption, sampleTimeline, STILL_FRAME_SECONDS, type TimelineSample } from '@/landing/hero/timeline';
 import { CopilotSection, FaqSection, FinalCta, Footer, HowItWorksSection, LiveDetectionSection, MultiLegSection, ProblemSection, RecoverySection, TrustSection } from '@/landing/sections';
-import { ArrowRight, BedDouble, BrainCircuit, Car, Layers, Menu, MousePointerClick, PlayCircle, Plane, RefreshCcw, ShieldCheck, Sparkles, TrainFront, X } from 'lucide-react';
+import { ArrowRight, BedDouble, BrainCircuit, Car, Layers, Loader2, Menu, MousePointerClick, PlayCircle, Plane, RefreshCcw, ShieldCheck, Sparkles, TrainFront, X } from 'lucide-react';
 
 interface LandingPageProps {
   onGetStarted: () => void;
   onWatchDemo: () => void;
+  demoBusy?: boolean;
+  demoWaking?: boolean;
+  demoError?: string | null;
 }
 
 const navLinks = [
@@ -40,7 +43,7 @@ function scrollToSection(id: string) {
   else document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-export function LandingPage({ onGetStarted, onWatchDemo }: LandingPageProps) {
+export function LandingPage({ onGetStarted, onWatchDemo, demoBusy = false, demoWaking = false, demoError = null }: LandingPageProps) {
   const [focus, setFocus] = useState<HeroFocus>('flights');
   const [sample, setSample] = useState<TimelineSample>(() => sampleTimeline(STILL_FRAME_SECONDS));
   const [activeLink, setActiveLink] = useState('home');
@@ -114,8 +117,19 @@ export function LandingPage({ onGetStarted, onWatchDemo }: LandingPageProps) {
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <button onClick={onGetStarted} className="btn-primary px-7 py-4 text-base">Get Started <ArrowRight className="h-5 w-5" /></button>
-                <button onClick={onWatchDemo} className="btn border border-white bg-white/90 px-7 py-4 text-base text-ink shadow-card backdrop-blur hover:bg-white"><PlayCircle className="h-5 w-5" /> Watch Demo</button>
+                <button onClick={onWatchDemo} disabled={demoBusy} className="btn border border-white bg-white/90 px-7 py-4 text-base text-ink shadow-card backdrop-blur hover:bg-white disabled:opacity-60">
+                  {demoBusy ? <Loader2 className="h-5 w-5 animate-spin" /> : <PlayCircle className="h-5 w-5" />}
+                  {demoBusy ? 'Starting Demo...' : 'Watch Demo'}
+                </button>
               </div>
+              {demoWaking && !demoError && (
+                <p className="mt-3 text-xs text-ink-soft">Waking up the Safar Sathi server — the first request can take up to a minute.</p>
+              )}
+              {demoError && (
+                <div role="alert" className="mt-3 max-w-md rounded-xl border border-danger/20 bg-white/95 px-3.5 py-2.5 text-xs text-danger shadow-card">
+                  {demoError}
+                </div>
+              )}
 
               <div className="mt-8 inline-flex max-w-full flex-wrap gap-1 rounded-2xl border border-white/80 bg-white/70 p-1.5 shadow-card backdrop-blur" role="tablist" aria-label="Highlight in the scene">
                 {modes.map(({ id, label, icon: Icon }) => (
@@ -168,7 +182,7 @@ export function LandingPage({ onGetStarted, onWatchDemo }: LandingPageProps) {
         <MultiLegSection />
         <TrustSection />
         <FaqSection />
-        <FinalCta onGetStarted={onGetStarted} onWatchDemo={onWatchDemo} />
+        <FinalCta onGetStarted={onGetStarted} onWatchDemo={onWatchDemo} demoBusy={demoBusy} demoError={demoError} />
       </main>
       <Footer onNavigate={go} />
     </div>

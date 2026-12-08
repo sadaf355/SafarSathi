@@ -137,7 +137,7 @@ function AppContent() {
 }
 
 function Gate() {
-  const { status, dataMode, continueAsDemo } = useAuth();
+  const { status, dataMode, continueAsDemo, busy, wakingServer, error } = useAuth();
   const [view, setView] = useState<'landing' | 'login'>(() => (window.location.hash === '#/login' ? 'login' : 'landing'));
   const watchDemo = useCallback(async () => {
     try {
@@ -146,7 +146,18 @@ function Gate() {
       /* storage unavailable - the demo still opens, just without autoplay */
     }
     window.location.hash = '/dashboard';
-    await continueAsDemo();
+    try {
+      await continueAsDemo();
+    } catch {
+      try {
+        sessionStorage.removeItem(AUTO_DEMO_KEY);
+      } catch {
+        /* ignore */
+      }
+      if (window.location.hash === '#/dashboard' || window.location.hash === '/dashboard') {
+        window.location.hash = '';
+      }
+    }
   }, [continueAsDemo]);
   if (status === 'checking') {
     return <div className="flex h-screen items-center justify-center bg-canvas"><LogoMark className="h-14 w-24 animate-pulse-soft" /></div>;
@@ -154,7 +165,7 @@ function Gate() {
   if (status === 'unauthenticated') {
     return view === 'login'
       ? <ToastProvider><LoginScreen onBack={() => { setView('landing'); window.scrollTo(0, 0); }} /></ToastProvider>
-      : <LandingPage onGetStarted={() => { setView('login'); window.scrollTo(0, 0); }} onWatchDemo={watchDemo} />;
+      : <LandingPage onGetStarted={() => { setView('login'); window.scrollTo(0, 0); }} onWatchDemo={watchDemo} demoBusy={busy} demoWaking={wakingServer} demoError={error} />;
   }
   return (
     // Keyed on the data source so switching between live and demo starts clean.
