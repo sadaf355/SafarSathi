@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { AppProvider, useApp } from './AppContext';
+import { AppProvider, useApp, NOTIFICATION_REFRESH_MS } from './AppContext';
 import type { RecoveryOption, Trip } from '@/types';
 
 vi.mock('@/services/api', async () => {
@@ -407,6 +407,85 @@ describe('AppContext', () => {
     expect(result.current.phase).toBe('recovered');
     expect(result.current.appliedRecovery?.id).toBe(option.id);
     expect(result.current.trip.status).toBe('recovered');
+  });
+
+  it('stacks a second disruption on the first and moves on to the next one after applying a plan', async () => {
+    vi.mocked(api.getItinerary).mockResolvedValue(baseTrip());
+    const { result } = renderHook(() => useApp(), { wrapper });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    const disruption = (id: string, node: string, extra = {}) => ({
+      id, type: 'flight-delay' as const, label: `Disruption ${id}`, primaryNodeId: node, delayMinutes: 180,
+      impactLevel: 'high' as const, directImpact: 1, downstreamImpact: 1, financialExposure: 0, refundExposure: 0,
+      cascadeSteps: [], detectedAt: '2025-09-01T06:00:00', ...extra,
+    });
+    const impacts = [{ nodeId: 'n2', status: 'broken', reason: 'No buffer left', causedBy: 'n1', availableBufferMinutes: 0, requiredBufferMinutes: 60 }];
+    // The new disruption is "d2" (stacked on d1), but the backend recovers the
+    // earlier-in-trip one first, so the options and "front" disruption are d1's.
+    vi.mocked(api.triggerDisruption).mockResolvedValue({
+      disruption: disruption('d2', 'n2', { stacked: true, stackedOn: ['Disruption d1'] }),
+      impacts, sequence: ['n1', 'n2'], tripHealthScore: 30,
+    });
+    vi.mocked(api.repropagate).mockResolvedValue({
+      disruption: disruption('d1', 'n1'), impacts, sequence: ['n1', 'n2'], tripHealthScore: 30,
+    });
+    const first = recoveryOption();
+    vi.mocked(api.generateRecoveryOptions).mockResolvedValue([first]);
+
+    await act(async () => {
+      await result.current.triggerDisruption('flight-delay', { primaryNodeId: 'n2', delayMinutes: 180, stack: true });
+    });
+
+    expect(api.triggerDisruption).toHaveBeenCalledWith('trip-1', expect.objectContaining({ stack: true }));
+    expect(result.current.activeDisruption?.id).toBe('d1');
+    expect(result.current.recoveryOptions).toEqual([first]);
+    expect(result.current.phase).toBe('recovering');
+
+    // Applying the first plan leaves the trip "recovering": another disruption is still active.
+    const second = { ...recoveryOption(), id: 'rec-next' };
+    vi.mocked(api.applyRecovery).mockResolvedValue({
+      trip: baseTrip({ status: 'recovering' }),
+      appliedRecovery: first,
+      activityEvent: { id: 'a1', timestamp: '10:00', type: 'recovery', message: 'Applied' },
+      notification: { id: 'not1', severity: 'low', category: 'recovery', title: 'Recovery applied', message: 'Done', timestamp: '10:00', read: false },
+    });
+    vi.mocked(api.repropagate).mockResolvedValue({
+      disruption: disruption('d2', 'n2', { stacked: true }), impacts, sequence: ['n2'], tripHealthScore: 55,
+    });
+    vi.mocked(api.generateRecoveryOptions).mockResolvedValue([second]);
+
+    await act(async () => {
+      await result.current.applyRecoveryPlan(first.id);
+    });
+
+    expect(result.current.phase).toBe('recovering');
+    expect(result.current.appliedRecovery).toBeNull();
+    expect(result.current.activeDisruption?.id).toBe('d2');
+    expect(result.current.recoveryOptions).toEqual([second]);
+  });
+
+  it('picks up alerts the server raised on its own, without any user action', async () => {
+    // Not fake timers: Testing Library's own waitFor polls with setInterval. Capture
+    // the callback the provider registers for the refresh and fire it directly.
+    const spy = vi.spyOn(globalThis, 'setInterval');
+    try {
+      vi.mocked(api.getItinerary).mockResolvedValue(baseTrip());
+      const { result } = renderHook(() => useApp(), { wrapper });
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      expect(result.current.notifications).toHaveLength(0);
+
+      const registered = spy.mock.calls.find((call) => call[1] === NOTIFICATION_REFRESH_MS);
+      expect(registered, 'a refresh interval should be registered').toBeDefined();
+
+      const alert = { id: 'n-pred', severity: 'medium' as const, category: 'risk' as const, title: 'Risk level increased', message: 'Airport Transfer: risk rose', timestamp: '10:00', read: false };
+      vi.mocked(api.getNotifications).mockResolvedValue([alert]);
+      await act(async () => {
+        (registered![0] as () => void)();
+      });
+      await waitFor(() => expect(result.current.notifications.map((n) => n.id)).toEqual(['n-pred']));
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('restores an active disruption on reload without regenerating its plans', async () => {

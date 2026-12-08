@@ -232,7 +232,7 @@ export function LiveTransportPage() {
         <div className="flex gap-2" role="tablist" aria-label="Transport mode">
           {([['flights', 'Flights', Plane], ['trains', 'Trains', TrainFront]] as const).map(([id, label, Icon]) => (
             <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => { setMode(id); setResults([]); setBetween(null); setError(null); }}
-              className={cn('flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition', mode === id ? 'border-brand bg-brand text-white shadow-glow' : 'border-line bg-white text-ink-soft hover:border-brand/40')}>
+              className={cn('flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition', mode === id ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink-soft hover:border-brand/40')}>
               <Icon className="h-4 w-4" /> {label}
             </button>
           ))}

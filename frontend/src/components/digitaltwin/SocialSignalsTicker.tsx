@@ -1,3 +1,4 @@
+import { isSafeHttpUrl } from '@/lib/safeUrl';
 import { useEffect, useState } from 'react';
 import * as api from '@/services/api';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
@@ -93,7 +94,7 @@ function SignalRow({ signal, highlight }: { signal: api.SocialSignal; highlight?
         <p className={cn('truncate leading-snug text-ink', highlight ? 'text-sm font-medium' : 'text-[13px] text-ink-soft')} title={signal.text}>{shortText(signal.text, 70)}</p>
         <p className="mt-0.5 text-[11px] text-ink-muted">
           {signal.location} · {signal.minutesAgo}m
-          {signal.source === 'mastodon' && signal.url && <> · <a href={signal.url} target="_blank" rel="noopener noreferrer" className="font-medium text-brand hover:underline">post ↗</a></>}
+          {signal.source === 'mastodon' && isSafeHttpUrl(signal.url) && <> · <a href={signal.url} target="_blank" rel="noopener noreferrer" className="font-medium text-brand hover:underline">post ↗</a></>}
         </p>
       </div>
     </div>

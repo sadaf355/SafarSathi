@@ -1,7 +1,7 @@
 name: safarsathi
 
 # Local-development PostgreSQL only. Production uses managed Postgres (Neon) -
-# see DEPLOYMENT.md - this file has no production purpose and nothing here
+# see the README "Deploy" section - this file has no production purpose and nothing here
 # is deployed anywhere.
 services:
   postgres:

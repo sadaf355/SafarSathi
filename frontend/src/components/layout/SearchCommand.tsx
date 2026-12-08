@@ -92,7 +92,7 @@ export function SearchCommand() {
             else if (e.key === 'Escape') { setOpen(false); inputRef.current?.blur(); }
           }}
           placeholder="Search flights, trains, hotels or ask Safar Sathi..."
-          className="min-w-0 flex-1 bg-transparent text-[15px] text-ink placeholder:text-ink-muted focus:outline-none"
+          className="touch-height min-w-0 flex-1 bg-transparent text-[15px] text-ink placeholder:text-ink-muted focus:outline-none md:h-auto"
           role="combobox"
           aria-expanded={open && results.length > 0}
           aria-controls="global-search-results"

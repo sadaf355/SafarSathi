@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { FOCUSABLE_SELECTOR, isTopLayer, popLayer, pushLayer } from '@/lib/layers';
 
 interface ModalProps {
   open: boolean;
@@ -18,13 +19,6 @@ interface ModalProps {
    * dialog's own actions. */
   hideCloseButton?: boolean;
 }
-
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-// Open Modal instances, oldest first. Only the last (topmost) one reacts to
-// Escape, so a dialog stacked over another closes on its own.
-const openStack: string[] = [];
 
 export function Modal({ open, onClose, children, className, title, subtitle, initialFocusRef, hideCloseButton = false }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -54,7 +48,7 @@ export function Modal({ open, onClose, children, className, title, subtitle, ini
   // page behind it.
   useEffect(() => {
     if (!open) return;
-    openStack.push(instanceId);
+    pushLayer(instanceId);
     previouslyFocused.current = document.activeElement as HTMLElement | null;
     const dialog = dialogRef.current;
     const firstFocusable = dialog?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
@@ -62,7 +56,7 @@ export function Modal({ open, onClose, children, className, title, subtitle, ini
 
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (openStack[openStack.length - 1] === instanceId) onCloseRef.current();
+        if (isTopLayer(instanceId)) onCloseRef.current();
         return;
       }
       if (e.key !== 'Tab' || !dialog) return;
@@ -81,8 +75,7 @@ export function Modal({ open, onClose, children, className, title, subtitle, ini
     window.addEventListener('keydown', handler);
     return () => {
       window.removeEventListener('keydown', handler);
-      const index = openStack.lastIndexOf(instanceId);
-      if (index !== -1) openStack.splice(index, 1);
+      popLayer(instanceId);
       previouslyFocused.current?.focus();
     };
   }, [open, instanceId, initialFocusRef]);

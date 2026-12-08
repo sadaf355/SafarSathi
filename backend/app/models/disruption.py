@@ -1,7 +1,7 @@
 from datetime import datetime
 from app.core.datetime_utils import utcnow_naive
 
-from sqlalchemy import Boolean, DateTime, Enum, Float, ForeignKey, Integer, String
+from sqlalchemy import Boolean, DateTime, Enum, Float, ForeignKey, Integer, String, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
@@ -28,6 +28,14 @@ class Disruption(Base):
 
     detected_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow_naive)
     resolved: Mapped[bool] = mapped_column(Boolean, default=False)
+    # True when this disruption was triggered on top of one or more still-active
+    # ones: recovery and propagation then reason about the whole stack, not just
+    # this event. See services/disruption_stack.py.
+    stacked: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # When the disruption was triggered. `detected_at` is the affected booking's
+    # time, so it cannot say which of two disruptions came first; the stack needs
+    # that order. Nullable only for rows that predate this column.
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=utcnow_naive)
 
     trip: Mapped["Trip"] = relationship(back_populates="disruptions")
     primary_node: Mapped["ItineraryNode"] = relationship()

@@ -1,0 +1,172 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python -m pytest app/tests -q
+
+  backend-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: safarsathi
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/safarsathi
+      POSTGRES_TEST_URL: postgresql://postgres:postgres@localhost:5432/safarsathi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python -m alembic upgrade head
+      - run: python -m pytest app/tests -q
+      - name: Start backend with seeded demo data and verify endpoints
+        env:
+          SEED_DEMO_DATA: "true"
+        run: |
+          set -euo pipefail
+          python -m alembic upgrade head
+          python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/api/health; then
+              echo ""
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/api/health
+          echo ""
+          curl -fsS http://127.0.0.1:8000/api/auth/demo-account | python -c "import json, sys; data = json.load(sys.stdin); assert 'token' in data; print('demo account ok')"
+
+  docker:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: safarsathi
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend Docker image
+        run: docker build -t safarsathi-backend ./backend
+      - name: Run container and verify production endpoints
+        run: |
+          set -euo pipefail
+          AUTH_SECRET=$(python3 -c "import secrets; print(secrets.token_hex(32))")
+          docker run -d --name safarsathi-api --network host \
+            -e ENVIRONMENT=production \
+            -e REQUIRE_AUTHENTICATION=true \
+            -e SEED_DEMO_DATA=true \
+            -e AUTH_SECRET="$AUTH_SECRET" \
+            -e CORS_ORIGINS=http://localhost:5173 \
+            -e DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/safarsathi \
+            safarsathi-backend
+          cleanup() {
+            rc=$?
+            if [ $rc -ne 0 ]; then
+              echo "=== Container logs ==="
+              docker logs safarsathi-api || true
+            fi
+            docker rm -f safarsathi-api || true
+            exit $rc
+          }
+          trap cleanup EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/api/health; then
+              echo ""
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/api/health
+          echo ""
+          DEMO_JSON=$(curl -fsS http://127.0.0.1:8000/api/auth/demo-account)
+          TOKEN=$(python3 -c "import json, sys; print(json.loads(sys.argv[1])['token'])" "$DEMO_JSON")
+          curl -fsS -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8000/api/trips | python3 -c "import json, sys; trips = json.load(sys.stdin); assert len(trips) > 0; print('trips count:', len(trips))"
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+        env:
+          VITE_API_BASE_URL: https://example.invalid
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - working-directory: backend
+        run: pip install -r requirements.txt
+      - working-directory: frontend
+        run: npm ci
+      - working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - working-directory: frontend
+        run: npx playwright test

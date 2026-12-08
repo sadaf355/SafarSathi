@@ -166,13 +166,13 @@ function GraphInner({ nodes, edges, onNodeClick, className }: ItineraryGraphProp
 
         <Panel position="top-right">
           <div className="flex items-center gap-1.5 rounded-lg glass px-2 py-1.5">
-            <button onClick={() => zoomIn({ duration: 300 })} className="rounded p-1 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900" aria-label="Zoom in">
+            <button onClick={() => zoomIn({ duration: 300 })} className="touch-target flex items-center justify-center rounded p-1 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900" aria-label="Zoom in">
               <ZoomIn className="h-3.5 w-3.5" />
             </button>
-            <button onClick={() => zoomOut({ duration: 300 })} className="rounded p-1 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900" aria-label="Zoom out">
+            <button onClick={() => zoomOut({ duration: 300 })} className="touch-target flex items-center justify-center rounded p-1 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900" aria-label="Zoom out">
               <ZoomOut className="h-3.5 w-3.5" />
             </button>
-            <button onClick={() => fitView({ duration: 600, padding: 0.3 })} className="rounded p-1 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900" aria-label="Fit view">
+            <button onClick={() => fitView({ duration: 600, padding: 0.3 })} className="touch-target flex items-center justify-center rounded p-1 text-slate-600 transition hover:bg-slate-200 hover:text-slate-900" aria-label="Fit view">
               <Maximize className="h-3.5 w-3.5" />
             </button>
           </div>

@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { HeroFallback } from '@/landing/hero/HeroFallback';
+import { shouldUseWebgl } from '@/landing/hero/webgl';
 import type { HeroFocus } from '@/landing/hero/HeroScene';
 import type { TimelineSample } from '@/landing/hero/timeline';
 
@@ -9,7 +10,7 @@ const HeroScene = lazy(() => import('@/landing/hero/HeroScene'));
 
 function webglAvailable(): boolean {
   if (typeof window === 'undefined') return false;
-  if (new URLSearchParams(window.location.search).get('hero') === 'static') return false;
+  if (!shouldUseWebgl(window)) return false;
   try {
     const canvas = document.createElement('canvas');
     return !!(window.WebGLRenderingContext && (canvas.getContext('webgl2') || canvas.getContext('webgl')));

@@ -36,35 +36,44 @@ export function TravelCalendar({ trips, selectedDay, onSelectDay, initialMonth }
           <button onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} className="rounded-lg p-1.5 text-ink hover:bg-canvas" aria-label="Next month"><ChevronRight className="h-5 w-5" /></button>
         </div>
       </div>
-      <div className="mt-3 grid grid-cols-7 gap-y-1 text-center" role="grid">
-        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => <div key={d} className="pb-1 text-xs text-ink-muted" role="columnheader">{d}</div>)}
-        {cells.map((day) => {
-          const inMonth = day.getMonth() === month.getMonth();
-          const onTrip = tripsOnDay(trips, day).length > 0;
-          const isStart = starts.some((s) => sameDay(s, day));
-          const isToday = sameDay(day, today);
-          const isSelected = selectedDay ? sameDay(day, selectedDay) : false;
-          return (
-            <button
-              key={day.toISOString()}
-              onClick={() => onSelectDay(isSelected ? null : day)}
-              aria-pressed={isSelected}
-              aria-label={`${day.toDateString()}${onTrip ? ', has travel' : ''}`}
-              className={cn(
-                'mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm transition',
-                !inMonth && 'text-ink-faint/60',
-                inMonth && 'text-ink',
-                onTrip && !isStart && 'bg-brand-light font-semibold text-brand',
-                isStart && 'bg-brand font-bold text-white shadow-glow',
-                isToday && !isStart && 'ring-2 ring-brand/40',
-                isSelected && 'ring-2 ring-ink',
-                !onTrip && !isStart && 'hover:bg-canvas'
-              )}
-            >
-              {day.getDate()}
-            </button>
-          );
-        })}
+      <div className="mt-3 grid grid-cols-7 gap-y-1 text-center" role="grid" aria-label="Travel calendar">
+        <div className="contents" role="row">
+          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+            <div key={d} className="pb-1 text-xs text-ink-muted" role="columnheader">{d}</div>
+          ))}
+        </div>
+        {Array.from({ length: 6 }, (_, week) => (
+          <div key={week} className="contents" role="row">
+            {cells.slice(week * 7, week * 7 + 7).map((day) => {
+              const inMonth = day.getMonth() === month.getMonth();
+              const onTrip = tripsOnDay(trips, day).length > 0;
+              const isStart = starts.some((s) => sameDay(s, day));
+              const isToday = sameDay(day, today);
+              const isSelected = selectedDay ? sameDay(day, selectedDay) : false;
+              return (
+                <div key={day.toISOString()} role="gridcell">
+                  <button
+                    onClick={() => onSelectDay(isSelected ? null : day)}
+                    aria-pressed={isSelected}
+                    aria-label={`${day.toDateString()}${onTrip ? ', has travel' : ''}`}
+                    className={cn(
+                      'mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm transition',
+                      !inMonth && 'text-ink-muted',
+                      inMonth && 'text-ink',
+                      onTrip && !isStart && 'bg-brand-light font-semibold text-brand-dark',
+                      isStart && 'bg-brand font-bold text-white',
+                      isToday && !isStart && 'ring-2 ring-brand/40',
+                      isSelected && 'ring-2 ring-ink',
+                      !onTrip && !isStart && 'hover:bg-canvas'
+                    )}
+                  >
+                    {day.getDate()}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </section>
   );

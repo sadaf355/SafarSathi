@@ -70,7 +70,7 @@ export function PageHero({ title, titleAddon, subtitle, description, image, scri
 
 export function LivePill({ label = 'Real-time' }: { label?: string }) {
   return (
-    <span className="pill bg-safe-light text-safe">
+    <span className="pill bg-safe-light text-safe-dark">
       <span className="relative flex h-2 w-2"><span className="absolute inset-0 animate-ping rounded-full bg-safe opacity-60" /><span className="relative h-2 w-2 rounded-full bg-safe" /></span>
       {label}
     </span>

@@ -6,6 +6,7 @@ import { RouterProvider, useRouter } from '@/lib/router';
 import { LoginScreen } from '@/components/auth/LoginScreen';
 import { LandingPage } from '@/landing/LandingPage';
 import { Sidebar } from '@/components/layout/Sidebar';
+import { MobileNav } from '@/components/layout/MobileNav';
 import { TopBar } from '@/components/layout/TopBar';
 import { ShellActionsProvider, useShellActions } from '@/components/layout/ShellActions';
 import { LogoMark } from '@/components/brand/Logo';
@@ -21,6 +22,7 @@ import { TripDetailsPage } from '@/pages/TripDetailsPage';
 import { DigitalTwinPage } from '@/pages/DigitalTwinPage';
 import { ExplorePage } from '@/pages/ExplorePage';
 import { LiveTransportPage } from '@/pages/LiveTransportPage';
+import { PlannerPage } from '@/pages/PlannerPage';
 import { BriefcaseBusiness, WifiOff } from 'lucide-react';
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -92,6 +94,7 @@ function AppContent() {
     <div className="flex h-screen overflow-hidden">
       <button onClick={() => document.getElementById('main-scroll')?.focus()} className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow-lift">Skip to content</button>
       <Sidebar mobileOpen={menuOpen} onCloseMobile={() => setMenuOpen(false)} />
+      <MobileNav onOpenMenu={() => setMenuOpen(true)} />
       <main id="main-scroll" tabIndex={-1} className="relative min-w-0 flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin">
         <TopBar onOpenMenu={() => setMenuOpen(true)} onRunDemo={runDemo} onReset={handleReset} />
         {error && (
@@ -100,7 +103,7 @@ function AppContent() {
             <button onClick={() => reload()} className="btn-ghost px-3 py-1.5 text-xs">Retry</button>
           </div>
         )}
-        <div className="px-4 pb-10 sm:px-6 lg:px-8">
+        <div className="px-4 pb-24 sm:px-6 md:pb-10 lg:px-8">
           {noTripFound && route !== 'bookings' && route !== 'settings' ? (
             <div className="relative z-10 flex min-h-[60vh] items-center justify-center">
               <div className="card max-w-md p-8 text-center">
@@ -123,6 +126,7 @@ function AppContent() {
               {route === 'digital-twin' && <DigitalTwinPage />}
               {route === 'explore' && <ExplorePage />}
               {route === 'transport' && <LiveTransportPage />}
+              {route === 'planner' && <PlannerPage />}
             </div>
           )}
         </div>

@@ -16,7 +16,7 @@ import {
 export function SectionHeading({ eyebrow, title, text, center = true }: { eyebrow: string; title: ReactNode; text?: string; center?: boolean }) {
   return (
     <div className={cn('max-w-2xl', center && 'mx-auto text-center')}>
-      <span className="pill bg-brand-light text-brand"><Sparkles className="h-3.5 w-3.5" />{eyebrow}</span>
+      <span className="pill bg-brand-light text-brand-dark"><Sparkles className="h-3.5 w-3.5" />{eyebrow}</span>
       <h2 className="mt-4 font-display text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-[40px]">{title}</h2>
       {text && <p className="mt-3 text-[17px] leading-relaxed text-ink-soft">{text}</p>}
     </div>
@@ -36,10 +36,10 @@ function Reveal({ children, className, delay = 0 }: { children: ReactNode; class
 // ---- 2. The problem -------------------------------------------------------------
 
 const cascade = [
-  { icon: Plane, title: 'Flight delayed', text: 'Mumbai → Delhi, +95 min', tone: 'bg-danger-light text-danger', status: 'Delayed' },
-  { icon: TrainFront, title: 'Train connection', text: 'Only 45 min left to reach the station', tone: 'bg-risk-light text-risk', status: 'At Risk' },
-  { icon: BedDouble, title: 'Hotel check-in', text: 'Late arrival in Agra', tone: 'bg-risk-light text-risk', status: 'At Risk' },
-  { icon: Ticket, title: 'Sunrise tour', text: 'Next morning, non-refundable', tone: 'bg-danger-light text-danger', status: 'Exposed' },
+  { icon: Plane, title: 'Flight delayed', text: 'Mumbai → Delhi, +95 min', tone: 'bg-danger-light text-danger-dark', status: 'Delayed' },
+  { icon: TrainFront, title: 'Train connection', text: 'Only 45 min left to reach the station', tone: 'bg-risk-light text-risk-dark', status: 'At Risk' },
+  { icon: BedDouble, title: 'Hotel check-in', text: 'Late arrival in Agra', tone: 'bg-risk-light text-risk-dark', status: 'At Risk' },
+  { icon: Ticket, title: 'Sunrise tour', text: 'Next morning, non-refundable', tone: 'bg-danger-light text-danger-dark', status: 'Exposed' },
 ];
 
 export function ProblemSection() {
@@ -91,14 +91,14 @@ export function HowItWorksSection() {
           </div>
           <ol className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-6">
             {steps.map(({ icon: Icon, title, text }, i) => (
-              <Reveal key={title} delay={i * 90}>
-                <li className="relative flex flex-col items-center text-center">
+              <li key={title} className="list-none">
+                <Reveal delay={i * 90} className="relative flex flex-col items-center text-center">
                   <span className="relative z-10 flex h-16 w-16 items-center justify-center rounded-2xl border border-line bg-white text-brand shadow-card"><Icon className="h-7 w-7" /></span>
                   <span className="mt-3 text-[11px] font-bold tracking-widest text-ink-faint">STEP {i + 1}</span>
                   <h3 className="mt-1 font-display text-lg font-bold text-ink">{title}</h3>
                   <p className="mt-1 text-sm leading-relaxed text-ink-muted">{text}</p>
-                </li>
-              </Reveal>
+                </Reveal>
+              </li>
             ))}
           </ol>
         </div>
@@ -134,8 +134,8 @@ function sampleJourney(stage: 0 | 1 | 2): Journey {
 }
 
 const detectionCopy = [
-  { label: 'Monitoring', text: 'All legs on schedule. Safar Sathi watches every connection buffer.', tone: 'bg-safe-light text-safe' },
-  { label: 'Disruption detected', text: 'UA 901 is running 95 minutes late — the Delhi → Agra train is now at risk.', tone: 'bg-danger-light text-danger' },
+  { label: 'Monitoring', text: 'All legs on schedule. Safar Sathi watches every connection buffer.', tone: 'bg-safe-light text-safe-dark' },
+  { label: 'Disruption detected', text: 'UA 901 is running 95 minutes late — the Delhi → Agra train is now at risk.', tone: 'bg-danger-light text-danger-dark' },
   { label: 'Recovered', text: 'The connection was rebooked and the journey re-validated. Hotel check-in is protected.', tone: 'bg-brand-light text-brand' },
 ];
 
@@ -158,7 +158,7 @@ export function LiveDetectionSection() {
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2" role="tablist" aria-label="Detection stage">
               {detectionCopy.map((d, i) => (
-                <button key={d.label} role="tab" aria-selected={stage === i} onClick={() => setStage(i as 0 | 1 | 2)} className={cn('pill border px-3 py-1.5 text-xs transition', stage === i ? cn(d.tone, 'border-transparent') : 'border-line bg-white text-ink-muted')}>{d.label}</button>
+                <button key={d.label} role="tab" aria-selected={stage === i} onClick={() => setStage(i as 0 | 1 | 2)} className={cn('pill touch-height border px-3 py-1.5 text-xs transition', stage === i ? cn(d.tone, 'border-transparent') : 'border-line bg-white text-ink-muted')}>{d.label}</button>
               ))}
             </div>
             <p className="max-w-md text-sm text-ink-soft" aria-live="polite">{detectionCopy[stage].text}</p>
@@ -173,7 +173,7 @@ export function LiveDetectionSection() {
 // ---- 5. Recovery engine -----------------------------------------------------------
 
 const plans = [
-  { badge: 'Recommended', tone: 'bg-safe-light text-safe', icon: Sparkles, title: 'Keep Your Arrival On Track', score: 96, cost: '₹1,250', arrive: '02:30 PM', risk: 'Low', mode: Plane, img: sceneImages.flight },
+  { badge: 'Recommended', tone: 'bg-safe-light text-safe-dark', icon: Sparkles, title: 'Keep Your Arrival On Track', score: 96, cost: '₹1,250', arrive: '02:30 PM', risk: 'Low', mode: Plane, img: sceneImages.flight },
   { badge: 'Save More', tone: 'bg-ai-light text-ai', icon: BadgePercent, title: 'Lowest Extra Cost', score: 89, cost: '₹0', arrive: '04:10 PM', risk: 'Medium', mode: TrainFront, img: sceneImages.train },
   { badge: 'More Comfort', tone: 'bg-risk-light text-risk-dark', icon: Crown, title: 'Maximum Comfort', score: 92, cost: '₹2,400', arrive: '03:20 PM', risk: 'Low', mode: Car, img: sceneImages.transfer },
 ];
@@ -262,8 +262,8 @@ const chain = [
 ];
 type ChainState = 'ok' | 'hit' | 'risk' | 'fixed';
 const chainStyle: Record<ChainState, { ring: string; pill: string; text: string }> = {
-  ok: { ring: 'border-safe/40', pill: 'bg-safe-light text-safe', text: 'On Track' },
-  hit: { ring: 'border-danger/50', pill: 'bg-danger-light text-danger', text: 'Delayed' },
+  ok: { ring: 'border-safe/40', pill: 'bg-safe-light text-safe-dark', text: 'On Track' },
+  hit: { ring: 'border-danger/50', pill: 'bg-danger-light text-danger-dark', text: 'Delayed' },
   risk: { ring: 'border-risk/50', pill: 'bg-risk-light text-risk-dark', text: 'At Risk' },
   fixed: { ring: 'border-brand/50', pill: 'bg-brand-light text-brand', text: 'Recovered' },
 };
@@ -399,7 +399,7 @@ export function Footer({ onNavigate }: { onNavigate: (id: string) => void }) {
         <Logo />
         <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-soft" aria-label="Footer">
           {[['home', 'Home'], ['features', 'Features'], ['how-it-works', 'How It Works'], ['why', 'Why Safar Sathi'], ['faqs', 'FAQs']].map(([id, label]) => (
-            <button key={id} onClick={() => onNavigate(id)} className="hover:text-brand">{label}</button>
+            <button key={id} onClick={() => onNavigate(id)} className="touch-target hover:text-brand">{label}</button>
           ))}
         </nav>
         <p className="text-xs text-ink-muted">© {new Date().getFullYear()} Safar Sathi</p>

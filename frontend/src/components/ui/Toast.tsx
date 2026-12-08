@@ -17,7 +17,7 @@ interface ToastProps {
 
 export function ToastContainer({ toasts, onDismiss }: ToastProps) {
   return createPortal(
-    <div className="fixed inset-x-4 bottom-6 z-[200] flex flex-col items-stretch gap-3 sm:inset-x-auto sm:right-6 sm:items-end">
+    <div role="region" aria-label="Notifications" className="fixed inset-x-4 bottom-6 z-[200] flex flex-col items-stretch gap-3 sm:inset-x-auto sm:right-6 sm:items-end">
       {toasts.map((toast) => (
         <Toast key={toast.id} toast={toast} onDismiss={onDismiss} />
       ))}

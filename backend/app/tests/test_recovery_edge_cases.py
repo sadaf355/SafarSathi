@@ -83,7 +83,9 @@ def test_plan_from_an_earlier_disruption_is_rejected(client):
     resp = _apply(client, old_plan["id"])
 
     assert resp.status_code == 409
-    assert "earlier disruption" in resp.json()["detail"]
+    # Either reason is a stale plan: it was built for an earlier disruption, or
+    # (now that a second trigger joins the first) before another one was added.
+    assert "earlier disruption" in resp.json()["detail"] or "before another disruption" in resp.json()["detail"]
     # The current disruption is untouched and still recoverable.
     assert any(o["feasible"] for o in _generate(client))
 

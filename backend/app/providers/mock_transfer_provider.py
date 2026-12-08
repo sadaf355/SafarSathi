@@ -1,9 +1,53 @@
 from __future__ import annotations
 
-from datetime import datetime
+from dataclasses import replace
+from datetime import datetime, timedelta
 
 from app.providers.base import ProviderFailureError, CancellationPolicy, ProviderAlternative, TransferProvider
 from app.core.pipeline_trace import traced
+
+# A cab can be on the road this soon after it is booked.
+PICKUP_LEAD = timedelta(minutes=30)
+
+
+def _on_demand_transfers(options: list[ProviderAlternative], after: datetime) -> list[ProviderAlternative]:
+    """Transfers run on demand, not to a fixed timetable: when the itinerary has
+    moved past a listed pickup, the same service picks up shortly after the
+    requested time instead of disappearing from the results."""
+    earliest = after + PICKUP_LEAD
+    shifted = []
+    for option in options:
+        if option.departure >= after:
+            shifted.append(option)
+            continue
+        duration = option.arrival - option.departure
+        shifted.append(replace(option, departure=earliest, arrival=earliest + duration))
+    return shifted
+
+
+def _generic_transfers(location: str, after: datetime) -> list[ProviderAlternative]:
+    tiers = [
+        ("Express Cab Service", "ECS-101", 1800, "standard", 0.5, 2),
+        ("City Premium Chauffeur", "CPC-102", 3200, "premium", 0.8, 4),
+        ("Shared Shuttle", "SSH-103", 650, "budget", 0.0, 1),
+    ]
+    return [
+        ProviderAlternative(
+            id=f"transfer-sim-{i + 1}-{location}",
+            provider=name,
+            confirmation_hint=code,
+            origin=location,
+            destination=location,
+            departure=after + PICKUP_LEAD * (i + 1),
+            arrival=after + PICKUP_LEAD * (i + 1) + timedelta(minutes=45 + 15 * i),
+            cost=cost,
+            tier=tier,
+            refundable=refund > 0,
+            refund_percentage=refund,
+            cancellation_deadline_hours=deadline,
+        )
+        for i, (name, code, cost, tier, refund, deadline) in enumerate(tiers)
+    ]
 
 _CATALOGUE: dict[str, list[ProviderAlternative]] = {
     "Leh (IXL)": [
@@ -39,6 +83,21 @@ _CATALOGUE: dict[str, list[ProviderAlternative]] = {
 }
 
 
+# Extra simulated services, so a failed transfer leaves a real choice of tiers.
+_CATALOGUE["Leh (IXL)"].extend([
+    ProviderAlternative(
+        id="transfer-himalaya-premium", provider="Himalaya Premium Cars", confirmation_hint="HPC-557",
+        origin="Leh (IXL)", destination="Hotel", departure=datetime(2025, 9, 12, 11, 50), arrival=datetime(2025, 9, 12, 12, 25),
+        cost=2400, tier="premium", refundable=True, refund_percentage=0.8, cancellation_deadline_hours=4,
+    ),
+    ProviderAlternative(
+        id="transfer-airport-shuttle", provider="Shared Airport Shuttle", confirmation_hint="SAS-204",
+        origin="Leh (IXL)", destination="Hotel", departure=datetime(2025, 9, 12, 11, 50), arrival=datetime(2025, 9, 12, 12, 45),
+        cost=450, tier="budget", refundable=False, refund_percentage=0.0, cancellation_deadline_hours=1,
+    ),
+])
+
+
 class MockTransferProvider(TransferProvider):
 
     def __init__(self, failure_mode: str | None = None):
@@ -65,38 +124,8 @@ class MockTransferProvider(TransferProvider):
             return []
         options = _CATALOGUE.get(location, [])
         if not options and self.failure_mode is None and location:
-            from datetime import timedelta
-            options = [
-                ProviderAlternative(
-                    id=f"transfer-sim-1-{location}",
-                    provider="Express Cab Service",
-                    confirmation_hint="ECS-201",
-                    origin=location,
-                    destination="Hotel",
-                    departure=after + timedelta(minutes=30),
-                    arrival=after + timedelta(minutes=75),
-                    cost=1500,
-                    tier="standard",
-                    refundable=True,
-                    refund_percentage=0.5,
-                    cancellation_deadline_hours=2,
-                ),
-                ProviderAlternative(
-                    id=f"transfer-sim-2-{location}",
-                    provider="City Rail Express",
-                    confirmation_hint="CRE-808",
-                    origin=location,
-                    destination="Hotel",
-                    departure=after + timedelta(minutes=60),
-                    arrival=after + timedelta(minutes=105),
-                    cost=850,
-                    tier="budget",
-                    refundable=False,
-                    refund_percentage=0.0,
-                    cancellation_deadline_hours=1,
-                ),
-            ]
-        return [o for o in options if o.departure >= after]
+            options = _generic_transfers(location, after)
+        return _on_demand_transfers(options, after)
 
     def get_booking(self, confirmation: str) -> ProviderAlternative | None:
         for options in _CATALOGUE.values():

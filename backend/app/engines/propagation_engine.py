@@ -284,12 +284,19 @@ class PropagationEngine:
         delay_minutes: int | None = None,
         detected_at: datetime | None = None,
         extra_overrides: dict[str, tuple[str, int | None]] | None = None,
+        extra_detected_at: dict[str, datetime] | None = None,
     ) -> PropagationResult:
         """`extra_overrides` ({node_id: (disruption_type, delay_minutes)}) applies
         additional simultaneous direct hits - e.g. one storm delaying a flight AND
         blocking a road transfer. Each such node takes the worse of its own hit
         and whatever cascades into it from upstream. Omitted, behaviour is the
-        classic single-disruption propagation."""
+        classic single-disruption propagation.
+
+        `extra_detected_at` ({node_id: when that hit was detected}) lets each extra
+        hit have its own detection time. The 24-hour uncertainty window is then
+        measured from the detection time of whichever disruption's damage a node is
+        carrying, instead of from one time for the whole trip. Omitted, every hit
+        uses `detected_at`."""
         node_by_id = {n.id: n for n in nodes}
         if disrupted_node_id not in node_by_id:
             raise ValueError(f"Unknown node id: {disrupted_node_id}")
@@ -308,25 +315,36 @@ class PropagationEngine:
 
         impacts: dict[str, NodeImpact] = {}
         sequence: list[str] = []
+        # node id -> detection time of the disruption whose damage the node carries.
+        origin: dict[str, datetime] = {}
 
         for node_id in topo:
             node = node_by_id[node_id]
             if node_id == disrupted_node_id:
                 impact = apply_disruption_override(node, disruption_type, delay_minutes)
+                origin[node_id] = detected_at
             else:
                 incoming = incoming_by_target.get(node_id, [])
                 if not incoming:
                     impact = _healthy_impact(node)
                 else:
                     outcomes = [
-                        _evaluate_edge(edge, impacts[edge.source], node_by_id[edge.source], node, detected_at)
+                        _evaluate_edge(
+                            edge, impacts[edge.source], node_by_id[edge.source], node,
+                            origin.get(edge.source, detected_at),
+                        )
                         for edge in incoming
                         if edge.source in impacts
                     ]
                     impact = _worst(outcomes) if outcomes else _healthy_impact(node)
+                    if impact.caused_by in origin:
+                        origin[node_id] = origin[impact.caused_by]
                 if extra_overrides and node_id in extra_overrides:
                     hit_type, hit_delay = extra_overrides[node_id]
-                    impact = _combine(apply_disruption_override(node, hit_type, hit_delay), impact)
+                    direct = apply_disruption_override(node, hit_type, hit_delay)
+                    impact = _combine(direct, impact)
+                    if impact.status == direct.status:
+                        origin[node_id] = (extra_detected_at or {}).get(node_id, detected_at)
             impacts[node_id] = impact
             sequence.append(node_id)
 

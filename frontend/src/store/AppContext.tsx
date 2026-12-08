@@ -20,6 +20,9 @@ function linksFromImpacts(impacts: ImpactEntry[]): CascadeLink[] {
     .map((imp) => ({ fromNodeId: imp.causedBy as string, toNodeId: imp.nodeId, status: imp.status }));
 }
 
+/** How often an open tab re-reads notifications (see the refresh effect). */
+export const NOTIFICATION_REFRESH_MS = 60_000;
+
 export type AppPhase = 'idle' | 'disrupted' | 'analyzing' | 'recovering' | 'recovered';
 
 const DEMO_TRIP_ID = 'demo-golden-triangle';
@@ -104,6 +107,7 @@ type Action =
   | { type: 'SET_BUSY'; busy: boolean }
   | { type: 'DISRUPTION_STARTED'; disruption: Disruption; cascadeLinks: CascadeLink[] }
   | { type: 'DISRUPTION_RESTORED'; disruption: Disruption; options: RecoveryOption[]; cascadeLinks: CascadeLink[] }
+  | { type: 'STACK_NEXT'; trip: Trip; disruption: Disruption; options: RecoveryOption[]; cascadeLinks: CascadeLink[] }
   | { type: 'NODE_EDGE_UPDATE'; nodeUpdates: { nodeId: string; status: string; reason?: string | null }[]; edgeUpdates: { edgeId: string; status: string; animated?: boolean }[] }
   | { type: 'SET_PHASE'; phase: AppPhase }
   | { type: 'SET_RECOVERY_OPTIONS'; options: RecoveryOption[] }
@@ -213,6 +217,19 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, phase: action.phase };
     case 'SET_RECOVERY_OPTIONS':
       return { ...state, recoveryOptions: action.options, phase: 'recovering' };
+    case 'STACK_NEXT':
+      // A recovery was applied but other stacked disruptions are still active:
+      // move on to the next one instead of declaring the trip recovered.
+      return {
+        ...state,
+        trip: action.trip,
+        activeDisruption: action.disruption,
+        cascadeLinks: action.cascadeLinks,
+        recoveryOptions: action.options,
+        phase: 'recovering',
+        appliedRecovery: null,
+        selectedRecovery: null,
+      };
     case 'SELECT_RECOVERY':
       return { ...state, selectedRecovery: action.recoveryId };
     case 'RECOVERY_APPLIED':
@@ -290,7 +307,7 @@ interface AppContextValue extends AppState {
   addFlightNode: (req: api.FlightCreateRequest) => Promise<Trip>;
   addNode: (req: api.NodeCreateRequest) => Promise<Trip>;
   deleteNode: (nodeId: string) => Promise<Trip>;
-  triggerDisruption: (type: string, options?: { primaryNodeId?: string; delayMinutes?: number }) => Promise<void>;
+  triggerDisruption: (type: string, options?: { primaryNodeId?: string; delayMinutes?: number; stack?: boolean }) => Promise<void>;
   loadRecoveryOptions: () => Promise<void>;
   selectRecovery: (id: string | null) => void;
   applyRecoveryPlan: (recoveryId: string) => Promise<void>;
@@ -446,6 +463,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return trip;
   }, [state.tripId]);
 
+  // The server raises alerts on its own (the background risk-prediction job);
+  // an open tab only sees them if it asks. Cheap read-only refresh of the
+  // notification/activity feeds while the tab is visible, and straight away when
+  // the traveler comes back to it. Never touches trip state.
+  useEffect(() => {
+    if (!state.tripId || state.loading || state.noTripFound) return;
+    const tripId = state.tripId;
+    const refresh = () => {
+      if (document.visibilityState === 'visible') void refreshActivity(tripId);
+    };
+    const timer = setInterval(refresh, NOTIFICATION_REFRESH_MS);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [state.tripId, state.loading, state.noTripFound, refreshActivity]);
+
   useEffect(() => {
     reload();
     // Re-fires on trip switch (reload's identity changes with state.tripId);
@@ -484,7 +519,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const triggerDisruption = useCallback(
-    async (type: string, options?: { primaryNodeId?: string; delayMinutes?: number }) => {
+    async (type: string, options?: { primaryNodeId?: string; delayMinutes?: number; stack?: boolean }) => {
       if (state.isBusy) return;
       clearTimers();
       const token = ++sequenceTokenRef.current;
@@ -494,6 +529,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           type,
           primaryNodeId: options?.primaryNodeId,
           delayMinutes: options?.delayMinutes,
+          stack: options?.stack,
         });
         dispatch({ type: 'DISRUPTION_STARTED', disruption: result.disruption, cascadeLinks: linksFromImpacts(result.impacts) });
         const cascadeDuration = runImpactSequence(result.impacts, result.sequence, token);
@@ -506,7 +542,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'SET_PHASE', phase: 'analyzing' });
         const recoveryOptions = await api.generateRecoveryOptions(state.tripId);
         if (sequenceTokenRef.current !== token) return;
-        dispatch({ type: 'SET_RECOVERY_OPTIONS', options: recoveryOptions });
+        if (result.disruption.stacked) {
+          // The backend recovers a stack in trip order, so the options are for the
+          // disruption at the front of it, which may not be the one just added.
+          const front = await api.repropagate(state.tripId);
+          dispatch({
+            type: 'DISRUPTION_RESTORED',
+            disruption: front.disruption,
+            options: recoveryOptions,
+            cascadeLinks: linksFromImpacts(front.impacts),
+          });
+        } else {
+          dispatch({ type: 'SET_RECOVERY_OPTIONS', options: recoveryOptions });
+        }
         await refreshActivity(state.tripId);
       } catch (err) {
         dispatch({
@@ -540,7 +588,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
       dispatch({ type: 'SET_BUSY', busy: true });
       try {
         const result = await api.applyRecovery(state.tripId, recoveryId);
-        dispatch({ type: 'RECOVERY_APPLIED', trip: result.trip, recovery: result.appliedRecovery });
+        if (result.trip.status === 'recovering') {
+          // Other stacked disruptions are still active: carry on with the next one.
+          const front = await api.repropagate(state.tripId);
+          const next = await api.generateRecoveryOptions(state.tripId);
+          dispatch({
+            type: 'STACK_NEXT',
+            trip: result.trip,
+            disruption: front.disruption,
+            options: next,
+            cascadeLinks: linksFromImpacts(front.impacts),
+          });
+        } else {
+          dispatch({ type: 'RECOVERY_APPLIED', trip: result.trip, recovery: result.appliedRecovery });
+        }
         await refreshActivity(state.tripId);
       } catch (err) {
         dispatch({ type: 'LOAD_ERROR', message: err instanceof ApiError ? err.message : 'Failed to apply recovery.' });

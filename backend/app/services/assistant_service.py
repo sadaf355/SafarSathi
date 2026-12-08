@@ -21,7 +21,8 @@ from app.repositories.recovery_repository import RecoveryRepository
 from app.models.enums import DisruptionType
 from app.schemas.assistant import AssistantReference, AssistantResponse, DisruptionExtractResponse
 from app.schemas.recovery import RecoveryNarrativeOut
-from app.services import disruption_extraction, nugen_service, recovery_narrative, recovery_service
+from app.core import llm_budget
+from app.services import disruption_extraction, grounding, nugen_service, recovery_narrative, recovery_service
 from app.services.risk_service import get_risk_analysis
 from app.services.trip_service import get_trip, get_trip_out
 
@@ -30,7 +31,9 @@ logger = logging.getLogger("safarsathi.assistant")
 
 def _gather_context(db: Session, trip_id: str, traveler_id: str | None = None) -> dict:
     trip = get_trip_out(db, trip_id, traveler_id)
-    disruption = DisruptionRepository(db).latest_unresolved(trip_id)
+    from app.services.disruption_stack import current_disruption
+
+    disruption = current_disruption(db, trip_id)
     if disruption is None:
         # No ACTIVE disruption, but there may be a resolved one whose recovery
         # the traveler is still asking about (e.g. "why was this recommended?"
@@ -324,6 +327,9 @@ def _llm_answer(context: dict, message: str, db: Session, trip_id: str, traveler
         max_iterations = 4
 
         for _ in range(max_iterations):
+            # Each round trip spends budget (a tool loop is several calls).
+            if not llm_budget.budget().acquire(traveler_id):
+                return None, None
             response = client.messages.create(
                 model=settings.anthropic_model,
                 max_tokens=400,
@@ -392,12 +398,21 @@ def _llm_answer(context: dict, message: str, db: Session, trip_id: str, traveler
 def answer_question(db: Session, trip_id: str, message: str, traveler_id: str | None = None) -> AssistantResponse:
     context = _gather_context(db, trip_id, traveler_id)
 
-    llm_text, proposed_recovery_id = _llm_answer(context, message, db, trip_id, traveler_id)
+    # Say so when the daily AI budget (not an outage or a missing key) is why the
+    # answer comes from the built-in reasoning, so it never looks like a silent downgrade.
+    notice = None
+    if get_settings().anthropic_api_key and (reason := llm_budget.budget().check(traveler_id)):
+        notice = (
+            "You have reached today's AI limit for your account; answering with built-in reasoning."
+            if reason == "traveler"
+            else "Today's AI limit has been reached; answering with built-in reasoning."
+        )
+    llm_text, proposed_recovery_id = (None, None) if notice else _llm_answer(context, message, db, trip_id, traveler_id)
     if llm_text:
         return AssistantResponse(content=llm_text, references=[], source="llm", proposed_recovery_id=proposed_recovery_id)
 
     text, refs = _deterministic_answer(context, message)
-    return AssistantResponse(content=text, references=refs, source="deterministic")
+    return AssistantResponse(content=text, references=refs, source="deterministic", notice=notice)
 
 
 # ---- Recovery narrative -------------------------------------------------------
@@ -434,6 +449,8 @@ def generate_recovery_narrative(trip, disruption, recovery_options, preferences:
     try:
         import anthropic
 
+        if not llm_budget.budget().acquire():
+            return fallback, "deterministic"
         client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
         response = client.messages.create(
             model=settings.anthropic_model,
@@ -446,7 +463,13 @@ def generate_recovery_narrative(trip, disruption, recovery_options, preferences:
             messages=[{"role": "user", "content": f"{grounded}"}],
         )
         text = response.content[0].text.strip() if response.content else ""
-        return (text, "llm") if text else (fallback, "deterministic")
+        if not text:
+            return fallback, "deterministic"
+        report = grounding.check_figures_only(grounded, text)
+        if not report.ok:
+            logger.warning("LLM recovery narrative rejected (%s); using the deterministic one", report.reason)
+            return fallback, "deterministic"
+        return text, "llm"
     except Exception:
         logger.warning("LLM narrative failed; using deterministic narrative.", exc_info=True)
         return fallback, "deterministic"
@@ -478,6 +501,13 @@ def get_recovery_narrative(db: Session, trip_id: str, traveler_id: str | None = 
 # ---- Free-text disruption extraction ---------------------------------------------
 
 
+# At or below this the heuristic is not trusted on its own. 0.5 is exactly what a
+# bare "delayed" with no duration, flight or route scores, which is the weakest
+# classification it makes, so the boundary is inclusive.
+LLM_FALLBACK_CONFIDENCE = 0.5
+MAX_EXTRACTED_DELAY_MINUTES = 48 * 60  # same ceiling the disruption API enforces
+
+
 def _llm_extract(text: str) -> dict | None:
     settings = get_settings()
     if not settings.anthropic_api_key:
@@ -487,6 +517,8 @@ def _llm_extract(text: str) -> dict | None:
 
         import anthropic
 
+        if not llm_budget.budget().acquire():
+            return None
         client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
         response = client.messages.create(
             model=settings.anthropic_model,
@@ -516,13 +548,17 @@ def extract_disruption(
 ) -> DisruptionExtractResponse:
     result = disruption_extraction.extract(text)
     source = "fallback"
-    if result.confidence < 0.5:
+    if result.confidence <= LLM_FALLBACK_CONFIDENCE:
         llm = _llm_extract(text)
         if llm:
             result.type = llm.get("type") or result.type
-            if isinstance(llm.get("delayMinutes"), int) and llm["delayMinutes"] > 0:
-                result.delay_minutes = llm["delayMinutes"]
-            result.flight_number = llm.get("flightNumber") or result.flight_number
+            delay = llm.get("delayMinutes")
+            # Never trust a model-supplied number blindly: a bool is an int in Python,
+            # and a wild value would 422 later at the disruption endpoint.
+            if isinstance(delay, int) and not isinstance(delay, bool) and 0 < delay <= MAX_EXTRACTED_DELAY_MINUTES:
+                result.delay_minutes = delay
+            flight_number = llm.get("flightNumber")
+            result.flight_number = (flight_number if isinstance(flight_number, str) and flight_number.strip() else None) or result.flight_number
             result.confidence = max(result.confidence, 0.7 if result.type else result.confidence)
             result.signals.append("language model")
             source = "llm"

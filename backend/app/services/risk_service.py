@@ -13,6 +13,9 @@ from app.schemas.risk import AlertOut, RiskAnalysisOut, RiskCardOut, RiskScoreOu
 from app.services.converters import refresh_dependency_counts, to_engine_edge, to_engine_node
 from app.services.trip_service import get_trip
 from app.config import get_settings
+from app.core.datetime_utils import utcnow_naive
+from app.providers import live as live_providers
+from app.providers.airport_delay_provider import AirportDelayProvider, AirportDelaySignal
 from app.providers.weather_provider import OpenMeteoWeatherProvider
 
 _itinerary_engine = ItineraryEngine()
@@ -20,6 +23,58 @@ _risk_engine = RiskEngine()
 _financial_engine = FinancialEngine()
 _settings = get_settings()
 _weather_provider = OpenMeteoWeatherProvider(timeout_seconds=_settings.weather_request_timeout_seconds)
+
+# Live airport signal. The provider (and its cache) is rebuilt only when the live
+# flight provider behind it is replaced, so repeated risk calls share one cache.
+_airport_provider_cache: tuple[object, AirportDelayProvider] | None = None
+_AIRPORT_MAX_LOOKUPS = 3  # distinct airports per analysis, to bound provider calls
+_AIRPORT_WINDOW_BEFORE_HOURS, _AIRPORT_WINDOW_AFTER_HOURS = 2, 24
+
+
+def _airport_provider() -> AirportDelayProvider:
+    global _airport_provider_cache
+    flights = live_providers.registry().flights
+    if _airport_provider_cache is None or _airport_provider_cache[0] is not flights:
+        s = get_settings()
+        _airport_provider_cache = (
+            flights,
+            AirportDelayProvider(
+                flights,
+                ttl_seconds=s.airport_signal_ttl_seconds,
+                min_samples=s.airport_signal_min_samples,
+                sample_size=s.airport_signal_sample_size,
+            ),
+        )
+    return _airport_provider_cache[1]
+
+
+def _airport_signals(nodes: list) -> dict[str, AirportDelaySignal]:
+    """node id -> live signal at that flight's origin airport. Only flights about to
+    depart: today's delays at an airport say nothing about a flight months away.
+    No key, no data, or the flag off gives an empty dict (the score is unchanged)."""
+    if not get_settings().airport_risk_enabled:
+        return {}
+    now = utcnow_naive()
+    candidates = [
+        n
+        for n in nodes
+        if n.category.value in ("flight", "return")
+        and n.origin_code
+        and -_AIRPORT_WINDOW_BEFORE_HOURS * 3600 <= (n.scheduled_start - now).total_seconds() <= _AIRPORT_WINDOW_AFTER_HOURS * 3600
+    ]
+    signals: dict[str, AirportDelaySignal] = {}
+    by_airport: dict[str, AirportDelaySignal | None] = {}
+    provider = _airport_provider()
+    for node in sorted(candidates, key=lambda n: n.scheduled_start):
+        code = node.origin_code.upper()
+        if code not in by_airport:
+            if len(by_airport) >= _AIRPORT_MAX_LOOKUPS:
+                continue
+            by_airport[code] = provider.get_signal(code)
+        if by_airport[code] is not None:
+            signals[node.id] = by_airport[code]
+    return signals
+
 
 # Time-of-day weather heuristic (TRD §3.1.1): bookings before 06:00 or from 20:00
 # carry more weather/operations exposure. Deterministic baseline for the blend.
@@ -55,7 +110,12 @@ def get_risk_analysis(db: Session, trip_id: str) -> RiskAnalysisOut:
     engine_edges = [to_engine_edge(e) for e in edges]
     node_by_id = {n.id: n for n in nodes}
 
-    snapshots = _itinerary_engine.compute_node_risks(engine_nodes, engine_edges)
+    airport_signals = _airport_signals(nodes)
+    snapshots = _itinerary_engine.compute_node_risks(
+        engine_nodes,
+        engine_edges,
+        operational={nid: (sig.severity_percent, sig.description) for nid, sig in airport_signals.items()} or None,
+    )
     financial = _financial_engine.summarize(engine_nodes)
     exposure_ratio = financial.at_risk_value / financial.total_trip_value if financial.total_trip_value else 0
     resilience = _risk_engine.trip_resilience([s.result.risk_percent for s in snapshots], exposure_ratio)
@@ -154,6 +214,7 @@ def get_risk_analysis(db: Session, trip_id: str) -> RiskAnalysisOut:
                 historical_risk="Elevated" if snap.result.risk_percent >= 50 else "Low",
                 downstream_impact=node.dependency_count,
                 recommendation=snap.result.recommendation,
+                live_signal=airport_signals[node.id].description if node.id in airport_signals else None,
             )
         )
 

@@ -26,6 +26,20 @@ def _no_live_weather_in_risk_scoring():
 
 
 @pytest.fixture(autouse=True)
+def _fresh_ai_budget():
+    # The daily AI-call counter is process-wide state; give every test a clean day
+    # and the default limits, so one test's fake model calls never starve another's.
+    from app.core import llm_budget
+
+    settings = get_settings()
+    saved = (settings.ai_daily_call_limit, settings.ai_daily_calls_per_traveler)
+    llm_budget.budget().reset()
+    yield
+    settings.ai_daily_call_limit, settings.ai_daily_calls_per_traveler = saved
+    llm_budget.budget().reset()
+
+
+@pytest.fixture(autouse=True)
 def _no_live_social_signals():
     # Same idea for the traveler-signals feed: simulated only, no Mastodon calls.
     settings = get_settings()

@@ -29,7 +29,14 @@ _GENERIC_WORDS = {
 }
 
 # Words that look like flight codes but aren't (times, gates, generic tokens).
-_NOT_AIRLINES = {"PM", "AM", "PNR", "UTC", "IST", "GMT", "NO", "ON", "AT"}
+# Two-letter tokens that are ordinary English followed by a number ("delayed BY 45
+# minutes", "AT 10", "IN 20 minutes", "UP 3"), not an airline code. A few of these are
+# real IATA codes for airlines this app's travellers never fly, so a false negative
+# here costs nothing while a false positive invents a flight number.
+_NOT_AIRLINES = {
+    "PM", "AM", "PNR", "UTC", "IST", "GMT", "NO", "ON", "AT",
+    "BY", "IN", "TO", "OF", "IS", "IT", "AS", "UP", "OR", "SO", "DO", "BE", "IF", "MY", "ME", "WE", "US", "AN",
+}
 
 
 @dataclass
@@ -55,9 +62,29 @@ def _minutes_of_day(hh: str, mm: str, meridiem: str | None) -> int:
     return hour * 60 + int(mm)
 
 
+_WORD_NUMBERS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+_SPOKEN_HOUR_HALF_RE = re.compile(r"\b(an?|one|two|three|four|five|six)\s+(?:hours?|hrs?)\s+and\s+a\s+half\b", re.I)
+_SPOKEN_HALF_HOUR_RE = re.compile(r"\bhalf\s+(?:an?\s+)?(?:hour|hr)\b", re.I)
+_SPOKEN_HOURS_RE = re.compile(r"\b(an?|one|two|three|four|five|six|seven|eight|nine|ten)\s+(hours?|hrs?)\b", re.I)
+
+
+def _spoken_number(word: str) -> int:
+    return 1 if word.lower() in ("a", "an") else _WORD_NUMBERS[word.lower()]
+
+
+def _normalise_spoken_durations(text: str) -> str:
+    """"an hour and a half" -> "90 minutes", "half an hour" -> "30 minutes",
+    "two hours" -> "2 hours", so one numeric parser handles them all."""
+    text = _SPOKEN_HOUR_HALF_RE.sub(lambda m: f"{_spoken_number(m.group(1)) * 60 + 30} minutes", text)
+    text = _SPOKEN_HALF_HOUR_RE.sub("30 minutes", text)
+    return _SPOKEN_HOURS_RE.sub(lambda m: f"{_spoken_number(m.group(1))} {m.group(2)}", text)
+
+
 def _delay_minutes(text: str) -> tuple[int | None, str | None]:
-    """Explicit durations first ("delayed by 1 hr 35 min", "+95 mins"), then
-    old-vs-new departure times ("now 11:50, was 10:15")."""
+    """Explicit durations first ("delayed by 1 hr 35 min", "+95 mins",
+    "an hour and a half"), then old-vs-new departure times ("now 11:50, was
+    10:15")."""
+    text = _normalise_spoken_durations(text)
     # Strip clock times so "10:15" isn't read as "15 m".
     no_times = _TIME_RE.sub(" ", text)
     hours = _HOURS_RE.search(no_times)
@@ -70,7 +97,7 @@ def _delay_minutes(text: str) -> tuple[int | None, str | None]:
         if 0 < total <= 48 * 60:
             return total, "explicit duration"
     times = _TIME_RE.findall(text)
-    if len(times) >= 2 and re.search(r"\b(new|revised|now|rescheduled|re-?timed|delayed)\b", text, re.I):
+    if len(times) >= 2 and re.search(r"\b(new|revised|now|rescheduled|re-?timed|delayed|moved|pushed|shifted|changed)\b", text, re.I):
         first = _minutes_of_day(*times[0])
         second = _minutes_of_day(*times[1])
         # Order in messages varies ("was 08:00, now 09:35" / "new time 09:35 instead of 08:00"); a delay is the positive gap.
@@ -82,25 +109,53 @@ def _delay_minutes(text: str) -> tuple[int | None, str | None]:
     return None, None
 
 
+_ACTIVITY_WORDS = r"(tour|activity|excursion|show|ticket|tickets|safari|trek|trekking|sightseeing|rafting|visit|expedition)"
+_FLIGHT_WORDS = r"(flight|plane|airline|departure|boarding|gate|runway|takeoff|take-off)"
+_DELAY_WORDS = r"(delay(ed)?|late|rescheduled|re-?timed|revised departure|new departure|pushed( back)?|moved|postponed|shifted)"
+
+
 def _classify(lowered: str, has_delay: bool) -> tuple[str | None, str | None]:
-    hotel = re.search(r"\b(hotel|room|check-?in|reservation|booking at|stay)\b", lowered)
-    if re.search(r"\b(cancel|cancels|cancel+ed|cancel+ation|cancelled|called off)\b", lowered):
+    hotel = re.search(r"\b(hotel|room|rooms|check-?in|reservation|booking at|stay|resort)\b", lowered)
+    activity = re.search(rf"\b{_ACTIVITY_WORDS}\b", lowered)
+    flight = re.search(rf"\b{_FLIGHT_WORDS}\b", lowered)
+    if re.search(r"\b(cancel|cancels|cancel+ed|cancel+ation|cancelled|called off|scrapped|axed)\b", lowered):
+        transfer = re.search(r"\b(driver|cab|taxi|pickup|pick-up|chauffeur|shuttle)\b", lowered)
+        if transfer and not flight:
+            # "the driver cancelled on us" is a transfer failure, not a flight cancellation.
+            return DisruptionType.TRANSFER_FAILURE.value, "transfer failure"
         if hotel and not re.search(r"\bflight\b", lowered):
             return DisruptionType.HOTEL_CANCELLATION.value, "cancellation (hotel)"
-        if re.search(r"\b(tour|activity|excursion|show|ticket)\b", lowered):
+        if activity and not flight:
             return DisruptionType.ACTIVITY_CANCELLATION.value, "cancellation (activity)"
         return DisruptionType.FLIGHT_CANCELLATION.value, "cancellation"
-    if re.search(r"\bmiss(ed)?\s+(my\s+|the\s+)?connect", lowered):
+    if re.search(r"\bmiss(ed|ing)?\s+(my\s+|our\s+|the\s+)?connect", lowered) or re.search(
+        r"\b(miss(ed|ing)?|(could\s?n[o']t|can[o']?t|can\s?not|won[']?t|will\s?not|didn[']?t|did\s?not)\s+make)\b[^.]{0,30}\b(next|onward|connecting|connection)\b",
+        lowered,
+    ):
         return DisruptionType.MISSED_CONNECTION.value, "missed connection"
-    if re.search(r"\bairport\b.*\bclos(ed|ure)\b|\bclos(ed|ure)\b.*\bairport\b", lowered):
+    if re.search(r"\bairport\b.*\b(clos(ed|ure)|shut(\s?down)?|not operating)\b|\b(clos(ed|ure)|shut(\s?down)?)\b.*\bairport\b", lowered):
         return DisruptionType.AIRPORT_CLOSURE.value, "airport closure"
-    if re.search(r"\b(overbook|no room|room not available|double.?booked)\b", lowered) or (hotel and "conflict" in lowered):
+    if (
+        re.search(r"\b(overbook\w*|no rooms?|room not available|double.?booked|fully booked|sold out|no vacancy)\b", lowered)
+        or (hotel and re.search(r"\b(conflict|is full|are full|full)\b", lowered))
+        or re.search(r"check-?in\b.*\b(not possible|denied|refused|unavailable)", lowered)
+    ):
         return DisruptionType.HOTEL_CHECKIN_CONFLICT.value, "hotel conflict"
-    if re.search(r"\b(driver|cab|taxi|transfer|pickup|pick-up|chauffeur)\b", lowered) and re.search(r"\b(no.?show|did not|didn't|not arrive|unavailable|cancel)", lowered):
+    if re.search(r"\b(driver|cab|taxi|transfer|pickup|pick-up|chauffeur|shuttle)\b", lowered) and re.search(
+        r"(no.?show|did not|didn't|not arrive|unavailable|cancel|never (showed|came|turned)|show(ed)? up|turn(ed)? up|broke down|breakdown|stranded)",
+        lowered,
+    ):
         return DisruptionType.TRANSFER_FAILURE.value, "transfer failure"
-    if re.search(r"\b(delay(ed)?|late|rescheduled|re-?timed|revised departure|new departure|pushed back)\b", lowered) or has_delay:
+    if re.search(rf"\b{_DELAY_WORDS}\b", lowered) or has_delay:
+        # A delay to a tour/excursion is not a flight delay: they recover through
+        # different providers and reach different bookings.
+        if activity and not flight:
+            return DisruptionType.ACTIVITY_DELAY.value, "delay (activity)"
         return DisruptionType.FLIGHT_DELAY.value, "delay"
-    if re.search(r"\b(storm|cyclone|fog|snow|blizzard|monsoon|flood|weather)\b", lowered):
+    if re.search(
+        r"\b(storm\w*|cyclone|fog|snow\w*|blizzard|monsoon|flood\w*|weather|landslide|avalanche|hail\w*|heavy rain|roads? (are |is )?blocked)\b",
+        lowered,
+    ):
         return DisruptionType.WEATHER_DISRUPTION.value, "weather"
     return None, None
 
@@ -143,14 +198,24 @@ def extract(text: str) -> Extraction:
     confidence = 0.1
     if result.type:
         confidence += 0.4
-    if result.type == DisruptionType.FLIGHT_DELAY.value and result.delay_minutes:
+    if result.type in (DisruptionType.FLIGHT_DELAY.value, DisruptionType.ACTIVITY_DELAY.value) and result.delay_minutes:
         confidence += 0.25
-    elif result.type and result.type != DisruptionType.FLIGHT_DELAY.value:
+    elif result.type and result.type not in (DisruptionType.FLIGHT_DELAY.value, DisruptionType.ACTIVITY_DELAY.value):
         confidence += 0.15
     if result.flight_number or result.route:
         confidence += 0.2
     if result.type is None and result.gate:
         confidence = 0.6
+    # "Cancelled" / "delayed" with no flight number, route or flight word anywhere
+    # was classified as a flight by DEFAULT, not because anything pointed to one
+    # ("the cruise was cancelled", "elephant ride delayed 45 minutes"). That is a
+    # guess: keep it at or below the model-fallback threshold so it is checked
+    # rather than trusted.
+    flight_types = (DisruptionType.FLIGHT_DELAY.value, DisruptionType.FLIGHT_CANCELLATION.value)
+    has_flight_cue = bool(result.flight_number or result.route or re.search(rf"\b{_FLIGHT_WORDS}\b", lowered))
+    if result.type in flight_types and not has_flight_cue:
+        confidence = min(confidence, 0.4)
+        result.signals.append("no flight mentioned - low confidence")
     result.confidence = round(min(confidence, 0.97), 2)
     return result
 

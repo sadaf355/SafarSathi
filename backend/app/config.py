@@ -13,8 +13,11 @@ class Settings(BaseSettings):
     environment: str = "development"
     database_url: str = "sqlite:///./safarsathi.db"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    # Optional regex for extra allowed origins (e.g. Vercel preview URLs of YOUR project:
+    # ^https://safarsathi-[a-z0-9-]+-youraccount\.vercel\.app$). Unset = exact CORS_ORIGINS only.
+    cors_origin_regex: str | None = None
     anthropic_api_key: str | None = None
-    anthropic_model: str = "claude-sonnet-4-5"
+    anthropic_model: str = "claude-sonnet-5-5"
     auth_secret: str = DEFAULT_INSECURE_AUTH_SECRET
     auth_token_ttl_days: int = 30
     login_rate_limit: str = "10/minute"
@@ -48,6 +51,15 @@ class Settings(BaseSettings):
 
     # --- Background risk prediction ---
     risk_prediction_enabled: bool = False
+    # Live airport departure-delay signal for connection risk (see
+    # providers/airport_delay_provider.py). Off by default: it spends Aviationstack calls.
+    airport_risk_enabled: bool = False
+    # Daily ceiling on language-model calls (Claude + Nugen), 0 = unlimited. See core/llm_budget.py.
+    ai_daily_call_limit: int = 500
+    ai_daily_calls_per_traveler: int = 100
+    airport_signal_ttl_seconds: int = 900
+    airport_signal_min_samples: int = 5
+    airport_signal_sample_size: int = 20
     risk_prediction_interval_minutes: int = 15
 
     # --- Transactional email. Disabled = emails are logged, never sent. ---

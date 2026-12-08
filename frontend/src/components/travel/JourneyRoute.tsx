@@ -63,7 +63,7 @@ function LegConnector({ leg }: { leg?: JourneyLeg }) {
   const Icon = leg ? modeIcon[leg.mode] : ArrowRight;
   const status = leg?.status ?? 'healthy';
   const tone = status === 'delayed' || status === 'broken' || status === 'cancelled' ? 'danger' : status === 'at-risk' ? 'risk' : 'brand';
-  const color = { danger: 'text-danger', risk: 'text-risk-dark', brand: 'text-brand' }[tone];
+  const color = { danger: 'text-danger-dark', risk: 'text-risk-dark', brand: 'text-brand-dark' }[tone];
   const line = { danger: 'bg-danger', risk: 'bg-[repeating-linear-gradient(90deg,#F59E0B_0_6px,transparent_6px_11px)]', brand: 'bg-[repeating-linear-gradient(90deg,#1F6BFF_0_6px,transparent_6px_11px)]' }[tone];
 
   let caption: string;

@@ -55,15 +55,20 @@ export function BeforeAfterView() {
               <div key={i} className="flex items-center gap-3 rounded-lg border border-line bg-white/60 p-3 animate-fade-in" style={{ animationDelay: `${i * 80}ms` }}>
                 <span className={cn(
                   'flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold',
-                  change.changeType === 'preserved' ? 'bg-safar-safe/20 text-safar-safe' :
-                  change.changeType === 'rebooked' ? 'bg-safar-blue/20 text-safar-blue' :
-                  'bg-safar-risk/20 text-safar-risk'
+                  change.changeType === 'preserved' ? 'bg-safe-light text-safe-dark' :
+                  change.changeType === 'rebooked' ? 'bg-brand-light text-brand-dark' :
+                  'bg-risk-light text-risk-dark'
                 )}>
                   {change.changeType === 'preserved' ? <Check className="h-3 w-3" /> : <ArrowRight className="h-3 w-3" />}
                 </span>
                 <div className="flex-1">
                   <span className="text-xs font-medium text-ink">{change.nodeLabel}</span>
                   <span className="ml-2 text-xs text-ink-muted">{change.description}</span>
+                  {change.newStart && change.changeType !== 'preserved' && (
+                    <span className="ml-2 text-xs font-medium text-ink-soft">
+                      → {new Date(change.newStart).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  )}
                 </div>
               </div>
             ))}
@@ -107,7 +112,7 @@ function AfterColumn({ nodes, appliedRecovery }: { nodes: ItineraryNodeData[]; a
   return (
     <div className="rounded-card border border-brand/20 bg-brand-light/50 p-5">
       <div className="mb-4 flex items-center gap-2">
-        <span className="rounded-md border border-safar-blue/30 bg-safar-blue/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-safar-blue">AFTER RECOVERY</span>
+        <span className="rounded-md border border-safar-blue/30 bg-safar-blue/10 px-2 py-0.5 text-[10px] font-bold tracking-wider text-brand-dark">AFTER RECOVERY</span>
       </div>
       <div className="space-y-2">
         {nodes.map((node, i) => {
@@ -134,10 +139,10 @@ function AfterColumn({ nodes, appliedRecovery }: { nodes: ItineraryNodeData[]; a
               {changeType && (
                 <span className={cn(
                   'rounded-md border px-1.5 py-0.5 text-[9px] font-bold',
-                  changeType === 'preserved' ? 'border-safar-safe/30 text-safar-safe' :
-                  changeType === 'rebooked' ? 'border-safar-blue/30 text-safar-blue' :
-                  changeType === 'rescheduled' ? 'border-safar-risk/30 text-safar-risk' :
-                  'border-safar-broken/30 text-safar-broken'
+                  changeType === 'preserved' ? 'border-safar-safe/30 text-safe-dark' :
+                  changeType === 'rebooked' ? 'border-safar-blue/30 text-brand-dark' :
+                  changeType === 'rescheduled' ? 'border-safar-risk/30 text-risk-dark' :
+                  'border-safar-broken/30 text-danger-dark'
                 )}>
                   {changeType.toUpperCase()}
                 </span>

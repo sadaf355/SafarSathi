@@ -11,11 +11,12 @@ import { DestinationImage } from '@/components/travel/DestinationImage';
 import { ItineraryGraph } from '@/components/graph/ItineraryGraph';
 import { ImpactAnalysisPanel } from '@/components/disruption/ImpactAnalysisPanel';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { Modal } from '@/components/ui/Modal';
+import { Drawer } from '@/components/ui/Drawer';
 import { formatDateRange, formatINR, nodeKind, routeCities, tripType } from '@/lib/journey';
+import { downloadTripIcs } from '@/lib/ics';
 import { cn } from '@/lib/utils';
 import type { ItineraryNodeData } from '@/types';
-import { AlertTriangle, ArrowLeft, BedDouble, CalendarDays, Car, GitBranch, Map as MapIcon, Plane, Plus, ShieldAlert, Sparkles, Ticket, Timer, TrainFront, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, BedDouble, CalendarDays, CalendarPlus, Car, GitBranch, Map as MapIcon, Plane, Plus, ShieldAlert, Sparkles, Ticket, Timer, TrainFront, Trash2 } from 'lucide-react';
 
 type View = 'timeline' | 'impact' | 'graph' | 'map';
 const kindIcon = { flight: Plane, train: TrainFront, transfer: Car, hotel: BedDouble, activity: Ticket, connection: Timer };
@@ -27,14 +28,15 @@ export function TripDetailsPage() {
   const { openAddBooking } = useShellActions();
   const journey = useJourney();
   const weather = useStopWeather(journey.stops);
-  const [view, setView] = useState<View>(activeDisruption ? 'impact' : 'timeline');
+  const hasActiveDisruption = !!activeDisruption && phase !== 'recovered';
+  const [view, setView] = useState<View>(hasActiveDisruption ? 'impact' : 'timeline');
   const [selected, setSelected] = useState<ItineraryNodeData | null>(null);
   const [deleting, setDeleting] = useState(false);
   const cities = routeCities(trip);
 
   const views: { id: View; label: string; icon: typeof Plane; show: boolean }[] = [
     { id: 'timeline', label: 'Timeline', icon: CalendarDays, show: true },
-    { id: 'impact', label: 'Impact', icon: ShieldAlert, show: !!activeDisruption },
+    { id: 'impact', label: 'Impact', icon: ShieldAlert, show: hasActiveDisruption },
     { id: 'graph', label: 'Dependencies', icon: GitBranch, show: true },
     { id: 'map', label: 'Map', icon: MapIcon, show: true },
   ];
@@ -53,15 +55,26 @@ export function TripDetailsPage() {
   };
 
   const days = trip.days.length ? trip.days : [{ day: 1, date: '', title: trip.route, summary: '', nodeIds: trip.nodes.map((n) => n.id) }];
+  const hasExportableBookings = trip.nodes.some(
+    (n) => n.category !== 'connection' && !!(n.actualStart || n.scheduledStart) && !!(n.actualEnd || n.scheduledEnd)
+  );
+
+  const exportCalendar = () => {
+    const filename = downloadTripIcs(trip);
+    addToast('success', 'Calendar exported', `Downloaded ${filename}`);
+  };
 
   return (
     <div className="animate-fade-in">
       <PageHero crumbs={[{ label: 'My Bookings', route: 'bookings' }, { label: 'Itinerary' }]} showTripBadge
         title={trip.name || 'Your Itinerary'}
-        subtitle={<span className="flex flex-wrap items-center gap-2 text-[17px]">{formatDateRange(trip.startDate, trip.endDate)} <span className="pill bg-brand-light text-brand">{tripType(trip)}</span></span>}
+        subtitle={<span className="flex flex-wrap items-center gap-2 text-[17px]">{formatDateRange(trip.startDate, trip.endDate)} <span className="pill bg-brand-light text-brand-dark">{tripType(trip)}</span></span>}
         actions={
           <>
             <button onClick={() => navigate('dashboard')} className="btn-ghost"><ArrowLeft className="h-4 w-4" /> Dashboard</button>
+            <button type="button" onClick={exportCalendar} disabled={!hasExportableBookings} className="btn-outline">
+              <CalendarPlus className="h-4 w-4" /> Export to calendar
+            </button>
             <button onClick={openAddBooking} className="btn-primary"><Plus className="h-4 w-4" /> Add Booking</button>
           </>
         }
@@ -78,9 +91,9 @@ export function TripDetailsPage() {
           <JourneyRoute journey={journey} />
         </section>
 
-        <div className="flex gap-1 overflow-x-auto rounded-2xl border border-line bg-white p-1.5 shadow-card scrollbar-none sm:inline-flex" role="tablist" aria-label="Itinerary view">
+        <div className="grid grid-cols-2 gap-1 rounded-2xl border border-line bg-white p-1.5 shadow-card sm:inline-flex" role="tablist" aria-label="Itinerary view">
           {views.filter((v) => v.show).map(({ id, label, icon: Icon }) => (
-            <button key={id} role="tab" aria-selected={view === id} onClick={() => setView(id)} className={cn('flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition', view === id ? 'bg-brand text-white shadow-glow' : 'text-ink-soft hover:bg-canvas')}>
+            <button key={id} role="tab" aria-selected={view === id} onClick={() => setView(id)} className={cn('touch-height flex shrink-0 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition sm:px-4', view === id ? 'bg-brand text-white' : 'text-ink-soft hover:bg-canvas')}>
               <Icon className="h-4 w-4" /> {label}
             </button>
           ))}
@@ -93,7 +106,7 @@ export function TripDetailsPage() {
               return (
                 <section key={day.day} className="card p-5" aria-label={`Day ${day.day}`}>
                   <div className="mb-3 flex items-baseline gap-3">
-                    <span className="pill bg-brand-light text-brand">Day {day.day}</span>
+                    <span className="pill bg-brand-light text-brand-dark">Day {day.day}</span>
                     <span className="font-bold text-ink">{day.date}</span>
                     <span className="truncate text-sm text-ink-muted">{day.summary}</span>
                   </div>
@@ -137,7 +150,7 @@ export function TripDetailsPage() {
         {view === 'map' && <RouteMap stops={journey.stops} legs={journey.legs} weather={weather} className="h-[520px] rounded-card shadow-card" onSelectStop={(s) => setSelected(trip.nodes.find((n) => n.location.includes(s.city)) ?? null)} />}
       </div>
 
-      <Modal open={!!selected} onClose={() => setSelected(null)} title={selected?.title} subtitle={selected?.subtitle}>
+      <Drawer open={!!selected} onClose={() => setSelected(null)} title={selected?.title ?? 'Booking'} subtitle={selected?.subtitle}>
         {selected && (
           <div className="space-y-4">
             <DestinationImage destination={selected.location} className="h-36 rounded-2xl" />
@@ -159,7 +172,7 @@ export function TripDetailsPage() {
             </div>
           </div>
         )}
-      </Modal>
+      </Drawer>
     </div>
   );
 }

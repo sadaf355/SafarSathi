@@ -25,7 +25,7 @@ export function QuickAddBar({ active, onSelect, className }: { active?: QuickAdd
           onClick={() => onSelect(item.id)}
           className={cn(
             'flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-semibold transition',
-            active === item.id ? 'border-brand bg-brand text-white shadow-glow' : 'border-line bg-white text-ink-soft hover:border-brand/40 hover:text-brand',
+            active === item.id ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink-soft hover:border-brand/40 hover:text-brand',
           )}
         >
           <span aria-hidden="true">{item.glyph}</span> {item.label}

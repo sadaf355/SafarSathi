@@ -1,0 +1,316 @@
+{
+  "key": "kerala",
+  "display_name": "Kerala",
+  "destination": "Kochi",
+  "aliases": [
+    "kerala",
+    "kochi",
+    "munnar",
+    "alleppey",
+    "alappuzha"
+  ],
+  "arrival": {
+    "city": "Kochi",
+    "airport": "Kochi Airport",
+    "code": "COK",
+    "lat": 10.152,
+    "lng": 76.4019
+  },
+  "return_from": {
+    "city": "Kochi",
+    "airport": "Kochi Airport",
+    "code": "COK",
+    "lat": 10.152,
+    "lng": 76.4019
+  },
+  "origins": [
+    {
+      "city": "Bengaluru",
+      "code": "BLR",
+      "outbound_cost": 4000,
+      "return_cost": 4000,
+      "default": true
+    },
+    {
+      "city": "Mumbai",
+      "code": "BOM",
+      "outbound_cost": 5600,
+      "return_cost": 5600
+    },
+    {
+      "city": "Delhi",
+      "code": "DEL",
+      "outbound_cost": 7800,
+      "return_cost": 7800
+    }
+  ],
+  "removable_days": [
+    3
+  ],
+  "min_days": 4,
+  "cost_note": "Costs are template estimates in INR for planning, not live prices. Coordinates are approximate (town or landmark level). Nothing here is a booking.",
+  "slots": [
+    {
+      "category": "flight",
+      "title": "",
+      "location": "Kochi Airport",
+      "day": 1,
+      "start": "07:00",
+      "end": "08:10",
+      "cost": 0,
+      "description": "Morning flight to Kochi.",
+      "lat": 10.152,
+      "lng": 76.4019,
+      "role": "outbound"
+    },
+    {
+      "category": "transfer",
+      "title": "Airport Transfer",
+      "location": "Kochi Airport → Fort Kochi",
+      "day": 1,
+      "start": "09:00",
+      "end": "10:00",
+      "cost": 1300,
+      "description": "Transfer to Fort Kochi.",
+      "lat": 9.9658,
+      "lng": 76.2423
+    },
+    {
+      "category": "hotel",
+      "title": "Heritage Homestay Check-in",
+      "location": "Homestay in Fort Kochi",
+      "day": 1,
+      "start": "12:00",
+      "end": "12:30",
+      "cost": 5500,
+      "description": "Check-in at a heritage homestay.",
+      "lat": 9.9658,
+      "lng": 76.2423
+    },
+    {
+      "category": "activity",
+      "title": "Fort Kochi Walk & Chinese Fishing Nets",
+      "location": "Fort Kochi",
+      "day": 1,
+      "start": "15:30",
+      "end": "18:30",
+      "cost": 0,
+      "description": "A walk past the fishing nets and old Dutch quarter.",
+      "lat": 9.9658,
+      "lng": 76.2423,
+      "tags": [
+        "Culture",
+        "Photography"
+      ],
+      "alternatives": [
+        {
+          "title": "Kathakali & Seafood Evening",
+          "location": "Fort Kochi",
+          "cost": 1600,
+          "description": "A Kathakali performance followed by a Kerala seafood dinner.",
+          "tags": [
+            "Food",
+            "Culture"
+          ]
+        },
+        {
+          "title": "Kochi Backwater Kayaking",
+          "location": "Kochi backwaters",
+          "cost": 1700,
+          "description": "Guided kayaking through quiet backwater channels.",
+          "tags": [
+            "Adventure"
+          ],
+          "lat": 9.9312,
+          "lng": 76.2673
+        }
+      ]
+    },
+    {
+      "category": "transfer",
+      "title": "Kochi → Munnar",
+      "location": "Kochi → Munnar",
+      "day": 2,
+      "start": "07:30",
+      "end": "11:30",
+      "cost": 4200,
+      "description": "Scenic drive up to Munnar.",
+      "lat": 10.0889,
+      "lng": 77.0595
+    },
+    {
+      "category": "hotel",
+      "title": "Tea Estate Resort Check-in",
+      "location": "Resort in Munnar",
+      "day": 2,
+      "start": "13:00",
+      "end": "13:30",
+      "cost": 7500,
+      "description": "Check-in at a tea-estate resort.",
+      "lat": 10.0889,
+      "lng": 77.0595
+    },
+    {
+      "category": "activity",
+      "title": "Tea Gardens & Tea Museum",
+      "location": "Munnar tea estates",
+      "day": 2,
+      "start": "15:00",
+      "end": "17:30",
+      "cost": 400,
+      "description": "The tea gardens and a small tea museum.",
+      "lat": 10.0889,
+      "lng": 77.0595,
+      "tags": [
+        "Nature",
+        "Photography"
+      ],
+      "alternatives": [
+        {
+          "title": "Tea Tasting & Plantation Walk",
+          "location": "Munnar",
+          "cost": 1200,
+          "description": "A guided tasting of estate teas on a plantation walk.",
+          "tags": [
+            "Food"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "activity",
+      "title": "Eravikulam National Park",
+      "location": "Eravikulam National Park",
+      "day": 3,
+      "start": "08:00",
+      "end": "12:00",
+      "cost": 500,
+      "description": "The park and its high grasslands.",
+      "lat": 10.2,
+      "lng": 77.06,
+      "tags": [
+        "Nature",
+        "Photography"
+      ],
+      "alternatives": [
+        {
+          "title": "Meesapulimala Trek",
+          "location": "Meesapulimala",
+          "cost": 3200,
+          "description": "A guided trek to one of the highest peaks in the Western Ghats.",
+          "tags": [
+            "Adventure"
+          ],
+          "lat": 10.1,
+          "lng": 77.23
+        }
+      ]
+    },
+    {
+      "category": "activity",
+      "title": "Mattupetty Dam & Echo Point",
+      "location": "Mattupetty",
+      "day": 3,
+      "start": "14:30",
+      "end": "17:30",
+      "cost": 600,
+      "description": "A calm afternoon at the dam and Echo Point.",
+      "lat": 10.106,
+      "lng": 77.123,
+      "tags": [
+        "Relaxed",
+        "Nature"
+      ],
+      "alternatives": [
+        {
+          "title": "Spice Garden & Cooking Class",
+          "location": "Munnar",
+          "cost": 1800,
+          "description": "A spice-garden walk and a Kerala cooking class.",
+          "tags": [
+            "Food"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "transfer",
+      "title": "Munnar → Alleppey",
+      "location": "Munnar → Alleppey",
+      "day": 4,
+      "start": "08:00",
+      "end": "13:30",
+      "cost": 5000,
+      "description": "Drive down to the backwaters.",
+      "lat": 9.4981,
+      "lng": 76.3388
+    },
+    {
+      "category": "hotel",
+      "title": "Houseboat Check-in",
+      "location": "Houseboat in Alleppey",
+      "day": 4,
+      "start": "14:00",
+      "end": "14:30",
+      "cost": 9000,
+      "description": "Board the houseboat for the night.",
+      "lat": 9.4981,
+      "lng": 76.3388
+    },
+    {
+      "category": "activity",
+      "title": "Backwater Cruise",
+      "location": "Alleppey backwaters",
+      "day": 4,
+      "start": "15:00",
+      "end": "18:00",
+      "cost": 0,
+      "description": "A slow cruise through the backwaters.",
+      "lat": 9.51,
+      "lng": 76.35,
+      "tags": [
+        "Relaxed",
+        "Nature"
+      ],
+      "alternatives": [
+        {
+          "title": "Village Canoe Trip",
+          "location": "Kuttanad villages",
+          "cost": 900,
+          "description": "A canoe trip through narrow village canals.",
+          "tags": [
+            "Adventure",
+            "Nature"
+          ],
+          "lat": 9.48,
+          "lng": 76.39
+        }
+      ]
+    },
+    {
+      "category": "transfer",
+      "title": "Alleppey → Kochi Airport",
+      "location": "Alleppey → Kochi Airport",
+      "day": 5,
+      "start": "08:30",
+      "end": "10:45",
+      "cost": 2600,
+      "description": "Transfer to Kochi airport.",
+      "lat": 10.152,
+      "lng": 76.4019
+    },
+    {
+      "category": "return",
+      "title": "",
+      "location": "Kochi Airport",
+      "day": 5,
+      "start": "13:30",
+      "end": "14:40",
+      "cost": 0,
+      "description": "Return flight home.",
+      "lat": 10.152,
+      "lng": 76.4019,
+      "role": "return"
+    }
+  ]
+}

@@ -30,6 +30,9 @@ class AssistantResponse(CamelModel):
     # backend never applies it: the frontend must get explicit user confirmation
     # before calling the existing /recovery/apply endpoint.
     proposed_recovery_id: str | None = None
+    # Why this answer is not from the AI when it normally would be (the daily AI
+    # budget is spent). None for an ordinary answer.
+    notice: str | None = None
 
 
 class RecoveryNarrativeRequest(CamelModel):

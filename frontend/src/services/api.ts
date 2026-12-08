@@ -181,12 +181,16 @@ export interface AssistantAnswer {
   content: string;
   references: AssistantReferenceOut[];
   source: 'llm' | 'deterministic';
+  /** Why this answer is from the built-in reasoning when it normally would be AI (the daily AI limit is spent). */
+  notice?: string | null;
 }
 
 export interface DisruptionRequest {
   type: string;
   primaryNodeId?: string;
   delayMinutes?: number;
+  /** Trigger on top of the trip's still-active disruption(s) instead of starting fresh. */
+  stack?: boolean;
 }
 
 export async function listTrips(): Promise<TripSummary[]> {
@@ -940,4 +944,118 @@ export async function getDemoAccount(): Promise<AuthResponse> {
 
 export async function getMe(): Promise<TravelerProfile> {
   return get<TravelerProfile>('/api/auth/me');
+}
+
+// ---------------------------------------------------------------------------
+// Trip planner + budget optimizer
+// ---------------------------------------------------------------------------
+
+export interface PlannerOrigin {
+  city: string;
+  code: string;
+  default: boolean;
+}
+
+export interface PlannerDestination {
+  key: string;
+  name: string;
+  /** The default starting city. */
+  origin: string;
+  origins: PlannerOrigin[];
+  lengthDays: number;
+  minDays: number;
+  /** Where the costs come from, in words: always an estimate. */
+  costNote: string;
+}
+
+export interface PlannerOptions {
+  destinations: PlannerDestination[];
+  interests: string[];
+}
+
+export interface PlanRequest {
+  destination: string;
+  startDate: string;
+  name?: string;
+  budget?: number;
+  interests: string[];
+  /** City or IATA code the trip starts from; omitted = the destination's usual one. */
+  origin?: string;
+  /** Trip length in days; omitted = the full template. */
+  days?: number;
+}
+
+export interface PlannedTrip {
+  trip: Trip;
+  personalizedNodeIds: string[];
+  planningTrace: string[];
+  estimatedCost: number;
+  budget: number | null;
+  withinBudget: boolean | null;
+  days: number;
+  origin: string;
+  costNote: string;
+}
+
+export interface BudgetMove {
+  nodeId: string;
+  kind: 'swap' | 'drop';
+  title: string;
+  saving: number;
+  newTitle: string | null;
+  newCost: number | null;
+  tradeoff: string;
+}
+
+export interface BudgetPlan {
+  tripId: string;
+  budget: number;
+  totalCost: number;
+  gap: number;
+  status: 'within_budget' | 'fixable' | 'unachievable';
+  projectedTotal: number;
+  remainingGap: number;
+  fixedCost: number;
+  flexibleCost: number;
+  /** Part of the total that is template estimates vs the traveler's own bookings. */
+  estimatedCost: number;
+  bookedCost: number;
+  categories: { category: string; cost: number; share: number }[];
+  recommended: BudgetMove[];
+  options: BudgetMove[];
+}
+
+export async function getPlannerOptions(): Promise<PlannerOptions> {
+  return get<PlannerOptions>('/api/planner/options');
+}
+
+export async function generatePlan(req: PlanRequest): Promise<PlannedTrip> {
+  return post<PlannedTrip>('/api/planner/generate', req);
+}
+
+export async function getBudgetPlan(tripId: string, budget: number): Promise<BudgetPlan> {
+  return get<BudgetPlan>(`/api/trips/${encodeURIComponent(tripId)}/budget?budget=${encodeURIComponent(String(budget))}`);
+}
+
+export interface BudgetApplyResult {
+  trip: Trip;
+  kind: 'swap' | 'drop';
+  title: string;
+  newTitle: string | null;
+  saving: number;
+  totalCost: number;
+}
+
+/** Applies ONE saving the budget check offered. `confirm` must be true: the caller
+ * sends it only after the traveler has said yes. */
+export async function applyBudgetMove(
+  tripId: string,
+  move: { nodeId: string; kind: 'swap' | 'drop'; newTitle?: string | null },
+): Promise<BudgetApplyResult> {
+  return post<BudgetApplyResult>(`/api/trips/${encodeURIComponent(tripId)}/budget/apply`, {
+    nodeId: move.nodeId,
+    kind: move.kind,
+    newTitle: move.newTitle ?? undefined,
+    confirm: true,
+  });
 }

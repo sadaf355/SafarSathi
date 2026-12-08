@@ -36,7 +36,44 @@ beforeEach(() => {
   });
 });
 
+function mockApp(extra: Record<string, unknown> = {}) {
+  vi.mocked(AppContextModule.useApp).mockReturnValue({ triggerDisruption, tripId: 'trip-1', isBusy: false, trip, ...extra } as unknown as ReturnType<typeof AppContextModule.useApp>);
+}
+
 describe('DisruptionModal', () => {
+  it('offers no stacking when nothing is active', () => {
+    render(<DisruptionModal open onClose={() => {}} />);
+    expect(screen.queryByText('Add to the active disruption')).not.toBeInTheDocument();
+  });
+
+  it('stacks on the active disruption by default, in the preview and the trigger', async () => {
+    mockApp({ activeDisruption: { id: 'd1', label: 'Delay Mumbai → Delhi by 3h' }, phase: 'recovering' });
+    render(<DisruptionModal open onClose={() => {}} />);
+    expect(screen.getByText('Add to the active disruption')).toBeInTheDocument();
+    expect(screen.getByText(/Delay Mumbai → Delhi by 3h/)).toBeInTheDocument();
+    const box = screen.getByRole('checkbox') as HTMLInputElement;
+    expect(box.checked).toBe(true);
+
+    await waitFor(() => expect(api.simulateDisruption).toHaveBeenLastCalledWith('trip-1', expect.objectContaining({ stack: true })));
+    fireEvent.click(screen.getByText('Confirm Disruption'));
+    await waitFor(() => expect(triggerDisruption).toHaveBeenCalledWith('flight-delay', expect.objectContaining({ stack: true })));
+  });
+
+  it('lets the traveler untick it to treat the event as separate', async () => {
+    mockApp({ activeDisruption: { id: 'd1', label: 'x' }, phase: 'disrupted' });
+    render(<DisruptionModal open onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('checkbox'));
+    await waitFor(() => expect(api.simulateDisruption).toHaveBeenLastCalledWith('trip-1', expect.objectContaining({ stack: false })));
+    fireEvent.click(screen.getByText('Confirm Disruption'));
+    await waitFor(() => expect(triggerDisruption).toHaveBeenCalledWith('flight-delay', expect.objectContaining({ stack: false })));
+  });
+
+  it('does not offer stacking once the trip is recovered', () => {
+    mockApp({ activeDisruption: { id: 'd1', label: 'x' }, phase: 'recovered' });
+    render(<DisruptionModal open onClose={() => {}} />);
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
   it('lets the traveler pick which booking, and previews that booking', async () => {
     render(<DisruptionModal open onClose={() => {}} />);
     const picker = screen.getByLabelText('Which booking?') as HTMLSelectElement;

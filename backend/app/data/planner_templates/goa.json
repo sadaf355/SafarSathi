@@ -1,0 +1,240 @@
+{
+  "key": "goa",
+  "display_name": "Goa",
+  "destination": "Goa",
+  "aliases": [
+    "goa",
+    "north goa",
+    "south goa"
+  ],
+  "arrival": {
+    "city": "Goa",
+    "airport": "Dabolim Airport",
+    "code": "GOI",
+    "lat": 15.3808,
+    "lng": 73.8314
+  },
+  "return_from": {
+    "city": "Goa",
+    "airport": "Dabolim Airport",
+    "code": "GOI",
+    "lat": 15.3808,
+    "lng": 73.8314
+  },
+  "origins": [
+    {
+      "city": "Mumbai",
+      "code": "BOM",
+      "outbound_cost": 4200,
+      "return_cost": 4200,
+      "default": true
+    },
+    {
+      "city": "Delhi",
+      "code": "DEL",
+      "outbound_cost": 6200,
+      "return_cost": 6200
+    },
+    {
+      "city": "Bengaluru",
+      "code": "BLR",
+      "outbound_cost": 3800,
+      "return_cost": 3800
+    }
+  ],
+  "removable_days": [
+    3
+  ],
+  "min_days": 3,
+  "cost_note": "Costs are template estimates in INR for planning, not live prices. Coordinates are approximate (town or landmark level). Nothing here is a booking.",
+  "slots": [
+    {
+      "category": "flight",
+      "title": "",
+      "location": "Dabolim Airport",
+      "day": 1,
+      "start": "07:10",
+      "end": "08:20",
+      "cost": 0,
+      "description": "Morning flight to Goa.",
+      "lat": 15.3808,
+      "lng": 73.8314,
+      "role": "outbound"
+    },
+    {
+      "category": "transfer",
+      "title": "Airport Transfer",
+      "location": "Dabolim → Calangute",
+      "day": 1,
+      "start": "09:15",
+      "end": "10:30",
+      "cost": 1400,
+      "description": "Private transfer to the beach resort.",
+      "lat": 15.5439,
+      "lng": 73.7553
+    },
+    {
+      "category": "hotel",
+      "title": "Beach Resort Check-in",
+      "location": "Resort in Calangute",
+      "day": 1,
+      "start": "14:00",
+      "end": "14:30",
+      "cost": 6500,
+      "description": "Check-in at the beach resort.",
+      "lat": 15.5439,
+      "lng": 73.7553
+    },
+    {
+      "category": "activity",
+      "title": "Calangute & Baga Beach Evening",
+      "location": "Calangute–Baga",
+      "day": 1,
+      "start": "16:30",
+      "end": "19:30",
+      "cost": 0,
+      "description": "An easy first evening on the beach.",
+      "lat": 15.5553,
+      "lng": 73.7517,
+      "tags": [
+        "Relaxed",
+        "Photography"
+      ],
+      "alternatives": [
+        {
+          "title": "Water Sports at Baga",
+          "location": "Baga Beach",
+          "cost": 1800,
+          "description": "Parasailing, jet-ski and banana-boat slots on Baga beach.",
+          "tags": [
+            "Adventure"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "activity",
+      "title": "Old Goa Churches & Panaji Heritage Walk",
+      "location": "Old Goa & Panaji",
+      "day": 2,
+      "start": "09:30",
+      "end": "13:00",
+      "cost": 600,
+      "description": "The Basilica of Bom Jesus and Panaji's Latin Quarter.",
+      "lat": 15.5009,
+      "lng": 73.9116,
+      "tags": [
+        "Culture"
+      ],
+      "alternatives": [
+        {
+          "title": "Goan Food Trail in Panaji",
+          "location": "Panaji",
+          "cost": 1500,
+          "description": "A guided tasting walk through Panaji's old kitchens.",
+          "tags": [
+            "Food"
+          ],
+          "lat": 15.4909,
+          "lng": 73.8278
+        }
+      ]
+    },
+    {
+      "category": "activity",
+      "title": "Fort Aguada Sunset",
+      "location": "Fort Aguada",
+      "day": 2,
+      "start": "16:00",
+      "end": "18:30",
+      "cost": 100,
+      "description": "Sunset from the old Portuguese fort.",
+      "lat": 15.4925,
+      "lng": 73.7736,
+      "tags": [
+        "Photography",
+        "Nature"
+      ],
+      "alternatives": [
+        {
+          "title": "Sunset Catamaran Cruise",
+          "location": "Mandovi River",
+          "cost": 1900,
+          "description": "A relaxed sunset cruise on the Mandovi river.",
+          "tags": [
+            "Relaxed"
+          ],
+          "lat": 15.4989,
+          "lng": 73.83
+        }
+      ]
+    },
+    {
+      "category": "transfer",
+      "title": "Drive to Dudhsagar",
+      "location": "Calangute → Dudhsagar",
+      "day": 3,
+      "start": "06:30",
+      "end": "09:00",
+      "cost": 2200,
+      "description": "Early drive to Dudhsagar.",
+      "lat": 15.3144,
+      "lng": 74.3143
+    },
+    {
+      "category": "activity",
+      "title": "Dudhsagar Falls & Spice Plantation",
+      "location": "Dudhsagar",
+      "day": 3,
+      "start": "09:30",
+      "end": "15:00",
+      "cost": 1800,
+      "description": "The falls and a spice plantation lunch.",
+      "lat": 15.3144,
+      "lng": 74.3143,
+      "tags": [
+        "Nature",
+        "Adventure"
+      ],
+      "alternatives": [
+        {
+          "title": "Spice Plantation Cooking Class",
+          "location": "Ponda",
+          "cost": 1600,
+          "description": "A hands-on Goan cooking class on a spice plantation.",
+          "tags": [
+            "Food",
+            "Culture"
+          ],
+          "lat": 15.4036,
+          "lng": 74.015
+        }
+      ]
+    },
+    {
+      "category": "transfer",
+      "title": "Hotel → Airport",
+      "location": "Calangute → Dabolim",
+      "day": 4,
+      "start": "09:00",
+      "end": "10:15",
+      "cost": 1400,
+      "description": "Transfer to the airport.",
+      "lat": 15.5439,
+      "lng": 73.7553
+    },
+    {
+      "category": "return",
+      "title": "",
+      "location": "Dabolim Airport",
+      "day": 4,
+      "start": "12:30",
+      "end": "13:40",
+      "cost": 0,
+      "description": "Return flight home.",
+      "lat": 15.3808,
+      "lng": 73.8314,
+      "role": "return"
+    }
+  ]
+}

@@ -1,0 +1,366 @@
+{
+  "key": "rajasthan",
+  "display_name": "Rajasthan",
+  "destination": "Jaipur",
+  "aliases": [
+    "rajasthan",
+    "jaipur",
+    "udaipur",
+    "jodhpur"
+  ],
+  "arrival": {
+    "city": "Jaipur",
+    "airport": "Jaipur Airport",
+    "code": "JAI",
+    "lat": 26.8242,
+    "lng": 75.8122
+  },
+  "return_from": {
+    "city": "Udaipur",
+    "airport": "Udaipur Airport",
+    "code": "UDR",
+    "lat": 24.6177,
+    "lng": 73.8961
+  },
+  "origins": [
+    {
+      "city": "Delhi",
+      "code": "DEL",
+      "outbound_cost": 4800,
+      "return_cost": 5200,
+      "default": true
+    },
+    {
+      "city": "Mumbai",
+      "code": "BOM",
+      "outbound_cost": 5400,
+      "return_cost": 4600
+    }
+  ],
+  "removable_days": [
+    2,
+    5
+  ],
+  "min_days": 4,
+  "cost_note": "Costs are template estimates in INR for planning, not live prices. Coordinates are approximate (town or landmark level). Nothing here is a booking.",
+  "slots": [
+    {
+      "category": "flight",
+      "title": "",
+      "location": "Jaipur Airport",
+      "day": 1,
+      "start": "07:30",
+      "end": "08:35",
+      "cost": 0,
+      "description": "Morning flight to Jaipur.",
+      "lat": 26.8242,
+      "lng": 75.8122,
+      "role": "outbound"
+    },
+    {
+      "category": "transfer",
+      "title": "Airport Transfer",
+      "location": "Jaipur Airport → Hotel",
+      "day": 1,
+      "start": "09:20",
+      "end": "10:00",
+      "cost": 900,
+      "description": "Transfer to the heritage hotel.",
+      "lat": 26.9124,
+      "lng": 75.7873
+    },
+    {
+      "category": "hotel",
+      "title": "Heritage Haveli Check-in",
+      "location": "Haveli in Jaipur",
+      "day": 1,
+      "start": "12:00",
+      "end": "12:30",
+      "cost": 7000,
+      "description": "Check-in at a heritage haveli.",
+      "lat": 26.9239,
+      "lng": 75.8267
+    },
+    {
+      "category": "activity",
+      "title": "Amber Fort",
+      "location": "Amber Fort, Jaipur",
+      "day": 1,
+      "start": "15:00",
+      "end": "18:00",
+      "cost": 800,
+      "description": "The hilltop fort and its mirror palace.",
+      "lat": 26.9855,
+      "lng": 75.8513,
+      "tags": [
+        "Culture",
+        "Photography"
+      ],
+      "alternatives": [
+        {
+          "title": "Jaipur Street Food Walk",
+          "location": "Old Jaipur",
+          "cost": 1400,
+          "description": "A guided evening tasting walk through the old city.",
+          "tags": [
+            "Food"
+          ],
+          "lat": 26.9239,
+          "lng": 75.8267
+        },
+        {
+          "title": "Nahargarh Jeep Safari",
+          "location": "Nahargarh",
+          "cost": 2200,
+          "description": "A jeep ride up to Nahargarh at golden hour.",
+          "tags": [
+            "Adventure"
+          ],
+          "lat": 26.9373,
+          "lng": 75.8153
+        }
+      ]
+    },
+    {
+      "category": "activity",
+      "title": "City Palace & Hawa Mahal",
+      "location": "Old Jaipur",
+      "day": 2,
+      "start": "09:30",
+      "end": "13:00",
+      "cost": 700,
+      "description": "The City Palace and the Hawa Mahal facade.",
+      "lat": 26.9258,
+      "lng": 75.8237,
+      "tags": [
+        "Culture"
+      ],
+      "alternatives": [
+        {
+          "title": "Jaipur Cooking Class",
+          "location": "Jaipur",
+          "cost": 1700,
+          "description": "A home cooking class with a Rajasthani family.",
+          "tags": [
+            "Food"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "activity",
+      "title": "Jaipur Bazaars at Sunset",
+      "location": "Johari & Bapu Bazaar",
+      "day": 2,
+      "start": "17:00",
+      "end": "19:30",
+      "cost": 0,
+      "description": "Browse the bazaars as the lights come on.",
+      "lat": 26.9196,
+      "lng": 75.8268,
+      "tags": [
+        "Relaxed",
+        "Photography"
+      ],
+      "alternatives": [
+        {
+          "title": "Chokhi Dhani Village Dinner",
+          "location": "Chokhi Dhani",
+          "cost": 1800,
+          "description": "A traditional village-style dinner with folk performances.",
+          "tags": [
+            "Food",
+            "Culture"
+          ],
+          "lat": 26.77,
+          "lng": 75.845
+        }
+      ]
+    },
+    {
+      "category": "transfer",
+      "title": "Jaipur → Jodhpur",
+      "location": "Jaipur → Jodhpur",
+      "day": 3,
+      "start": "07:00",
+      "end": "13:00",
+      "cost": 6200,
+      "description": "Long road transfer to Jodhpur.",
+      "lat": 26.2979,
+      "lng": 73.0187
+    },
+    {
+      "category": "hotel",
+      "title": "Blue City Haveli Check-in",
+      "location": "Haveli in Jodhpur",
+      "day": 3,
+      "start": "14:00",
+      "end": "14:30",
+      "cost": 6000,
+      "description": "Check-in in the old blue city.",
+      "lat": 26.297,
+      "lng": 73.023
+    },
+    {
+      "category": "activity",
+      "title": "Mehrangarh Fort",
+      "location": "Mehrangarh Fort, Jodhpur",
+      "day": 3,
+      "start": "16:00",
+      "end": "19:00",
+      "cost": 900,
+      "description": "The great fort above the blue city.",
+      "lat": 26.2979,
+      "lng": 73.0187,
+      "tags": [
+        "Culture",
+        "Photography"
+      ],
+      "alternatives": [
+        {
+          "title": "Mehrangarh Zipline",
+          "location": "Mehrangarh Fort",
+          "cost": 3000,
+          "description": "A zipline course across the fort's ramparts.",
+          "tags": [
+            "Adventure"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "transfer",
+      "title": "Jodhpur → Udaipur",
+      "location": "Jodhpur → Udaipur",
+      "day": 4,
+      "start": "08:00",
+      "end": "13:00",
+      "cost": 5400,
+      "description": "Road transfer to Udaipur.",
+      "lat": 24.5764,
+      "lng": 73.6835
+    },
+    {
+      "category": "hotel",
+      "title": "Lakeside Hotel Check-in",
+      "location": "Hotel in Udaipur",
+      "day": 4,
+      "start": "14:30",
+      "end": "15:00",
+      "cost": 8000,
+      "description": "Check-in by the lake.",
+      "lat": 24.5714,
+      "lng": 73.6797
+    },
+    {
+      "category": "activity",
+      "title": "Lake Pichola Sunset Boat Ride",
+      "location": "Lake Pichola",
+      "day": 4,
+      "start": "17:00",
+      "end": "19:00",
+      "cost": 600,
+      "description": "A boat ride on Lake Pichola at sunset.",
+      "lat": 24.5714,
+      "lng": 73.6797,
+      "tags": [
+        "Relaxed",
+        "Photography"
+      ],
+      "alternatives": [
+        {
+          "title": "Udaipur Rooftop Dinner",
+          "location": "Udaipur",
+          "cost": 1500,
+          "description": "A rooftop dinner facing the City Palace.",
+          "tags": [
+            "Food"
+          ],
+          "lat": 24.5764,
+          "lng": 73.6835
+        }
+      ]
+    },
+    {
+      "category": "activity",
+      "title": "City Palace Udaipur",
+      "location": "City Palace, Udaipur",
+      "day": 5,
+      "start": "10:00",
+      "end": "13:00",
+      "cost": 700,
+      "description": "The City Palace complex and museum.",
+      "lat": 24.5764,
+      "lng": 73.6835,
+      "tags": [
+        "Culture"
+      ],
+      "alternatives": [
+        {
+          "title": "Udaipur Cooking Class",
+          "location": "Udaipur",
+          "cost": 1800,
+          "description": "A Mewari cooking class.",
+          "tags": [
+            "Food"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "activity",
+      "title": "Sajjangarh & Village Cycle Ride",
+      "location": "Sajjangarh",
+      "day": 5,
+      "start": "16:00",
+      "end": "18:30",
+      "cost": 1000,
+      "description": "A cycle ride through villages below Sajjangarh.",
+      "lat": 24.5978,
+      "lng": 73.6482,
+      "tags": [
+        "Adventure",
+        "Nature"
+      ],
+      "alternatives": [
+        {
+          "title": "Saheliyon ki Bari Garden Walk",
+          "location": "Saheliyon ki Bari",
+          "cost": 100,
+          "description": "A gentle walk through the ornamental gardens.",
+          "tags": [
+            "Relaxed",
+            "Nature"
+          ],
+          "lat": 24.5981,
+          "lng": 73.6869
+        }
+      ]
+    },
+    {
+      "category": "transfer",
+      "title": "Hotel → Udaipur Airport",
+      "location": "Udaipur → Airport",
+      "day": 6,
+      "start": "08:30",
+      "end": "09:15",
+      "cost": 800,
+      "description": "Transfer to Udaipur airport.",
+      "lat": 24.6177,
+      "lng": 73.8961
+    },
+    {
+      "category": "return",
+      "title": "",
+      "location": "Udaipur Airport",
+      "day": 6,
+      "start": "11:30",
+      "end": "13:15",
+      "cost": 0,
+      "description": "Return flight home.",
+      "lat": 24.6177,
+      "lng": 73.8961,
+      "role": "return"
+    }
+  ]
+}

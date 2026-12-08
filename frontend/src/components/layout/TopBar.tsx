@@ -105,7 +105,7 @@ function ProfileMenu({ onRunDemo, onReset }: { onRunDemo: () => void; onReset: (
           <div className="px-3 py-2.5">
             <div className="text-sm font-bold text-ink">{name}</div>
             <div className="truncate text-xs text-ink-muted">{profile?.email}</div>
-            <span className="pill mt-2 bg-safe-light text-safe">
+            <span className="pill mt-2 bg-safe-light text-safe-dark">
               <span className="h-1.5 w-1.5 rounded-full bg-safe" />
               Connected to live backend
             </span>

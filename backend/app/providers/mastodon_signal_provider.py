@@ -16,7 +16,6 @@ to the labelled simulated feed. It never raises.
 
 from __future__ import annotations
 
-import html
 import logging
 import re
 import threading
@@ -26,12 +25,13 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 
+from app.core.untrusted_text import clean_public_text, safe_http_url
+
 logger = logging.getLogger("safarsathi.providers.mastodon")
 
 RATE_LIMIT_COOLDOWN_SECONDS = 60
 MAX_POST_AGE = timedelta(hours=72)
 
-_TAG_RE = re.compile(r"<[^>]+>")
 # A ground signal must describe an actual disruption. Topic words on their own
 # ("flight", "airport", "weather") are not enough - city hashtags are full of
 # route-launch news, tour adverts and unrelated chatter.
@@ -102,13 +102,14 @@ class MastodonSignalProvider:
                 created = datetime.fromisoformat(str(item["created_at"]).replace("Z", "+00:00"))
                 if not now - MAX_POST_AGE <= created <= now + timedelta(minutes=5):
                     continue
-                text = " ".join(html.unescape(_TAG_RE.sub(" ", str(item.get("content") or ""))).split())
+                text = clean_public_text(item.get("content"))
                 if not text or not _DISRUPTION_RE.search(text) or (place and not _mentions_place(text, place)):
                     continue
                 posts.append(PublicPost(
                     id=str(item["id"]),
-                    text=text if len(text) <= 220 else text[:217].rstrip() + "…",
-                    url=str(item.get("url") or item.get("uri") or ""),
+                    text=text,
+                    # Never `uri`: it is an identifier a remote server can set to anything.
+                    url=safe_http_url(item.get("url")),
                     created_at=created,
                     author=str((item.get("account") or {}).get("acct") or ""),
                 ))

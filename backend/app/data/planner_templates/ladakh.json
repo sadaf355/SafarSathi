@@ -1,0 +1,348 @@
+{
+  "key": "ladakh",
+  "display_name": "Ladakh",
+  "destination": "Leh",
+  "aliases": [
+    "ladakh",
+    "leh",
+    "leh ladakh"
+  ],
+  "arrival": {
+    "city": "Leh",
+    "airport": "Leh Airport",
+    "code": "IXL",
+    "lat": 34.1359,
+    "lng": 77.5465
+  },
+  "return_from": {
+    "city": "Leh",
+    "airport": "Leh Airport",
+    "code": "IXL",
+    "lat": 34.1359,
+    "lng": 77.5465
+  },
+  "origins": [
+    {
+      "city": "Delhi",
+      "code": "DEL",
+      "outbound_cost": 8500,
+      "return_cost": 8500,
+      "default": true
+    }
+  ],
+  "removable_days": [
+    2
+  ],
+  "min_days": 5,
+  "cost_note": "Costs are template estimates in INR for planning, not live prices. Coordinates are approximate (town or landmark level). Nothing here is a booking.",
+  "slots": [
+    {
+      "category": "flight",
+      "title": "",
+      "location": "Leh Airport",
+      "day": 1,
+      "start": "06:20",
+      "end": "08:00",
+      "cost": 0,
+      "description": "Morning flight to Leh.",
+      "lat": 34.1359,
+      "lng": 77.5465,
+      "role": "outbound"
+    },
+    {
+      "category": "transfer",
+      "title": "Airport Transfer",
+      "location": "Leh Airport → Hotel",
+      "day": 1,
+      "start": "08:45",
+      "end": "09:30",
+      "cost": 1200,
+      "description": "Private airport transfer to the hotel.",
+      "lat": 34.1526,
+      "lng": 77.5771
+    },
+    {
+      "category": "hotel",
+      "title": "Hotel Check-in",
+      "location": "Hotel in Leh",
+      "day": 1,
+      "start": "12:00",
+      "end": "12:30",
+      "cost": 4500,
+      "description": "Check-in and rest at the hotel to acclimatise.",
+      "lat": 34.1642,
+      "lng": 77.5848
+    },
+    {
+      "category": "activity",
+      "title": "Leh Market",
+      "location": "Leh Main Bazaar",
+      "day": 1,
+      "start": "17:00",
+      "end": "19:00",
+      "cost": 0,
+      "description": "Easy first-day walk through Leh Market.",
+      "lat": 34.1651,
+      "lng": 77.5847,
+      "tags": [
+        "Culture"
+      ],
+      "alternatives": [
+        {
+          "title": "Leh Bazaar Cycling Tour",
+          "location": "Leh Main Bazaar",
+          "cost": 600,
+          "description": "Guided cycling loop through Leh's old town lanes and bazaar.",
+          "tags": [
+            "Adventure"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "transfer",
+      "title": "Sham Valley Drive",
+      "location": "Leh → Sham Valley",
+      "day": 2,
+      "start": "08:00",
+      "end": "10:00",
+      "cost": 2500,
+      "description": "Drive out to Sham Valley.",
+      "lat": 34.15,
+      "lng": 77.4
+    },
+    {
+      "category": "activity",
+      "title": "Magnetic Hill & Gurudwara",
+      "location": "Sham Valley",
+      "day": 2,
+      "start": "10:30",
+      "end": "13:00",
+      "cost": 800,
+      "description": "Magnetic Hill and the Gurudwara Pathar Sahib.",
+      "lat": 34.1218,
+      "lng": 77.3136,
+      "tags": [
+        "Adventure",
+        "Culture"
+      ],
+      "alternatives": [
+        {
+          "title": "Leh Valley Food Trail",
+          "location": "Leh Valley",
+          "cost": 900,
+          "description": "A guided tasting trail through Ladakhi kitchens on the way to Magnetic Hill.",
+          "tags": [
+            "Food"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "activity",
+      "title": "Alchi Monastery",
+      "location": "Alchi",
+      "day": 2,
+      "start": "15:00",
+      "end": "17:00",
+      "cost": 500,
+      "description": "Visit the ancient Alchi monastery complex.",
+      "lat": 34.2186,
+      "lng": 77.1717,
+      "tags": [
+        "Culture"
+      ],
+      "alternatives": [
+        {
+          "title": "Sham Valley Rock Climbing",
+          "location": "Sham Valley",
+          "cost": 1500,
+          "description": "A short guided climb over Sham Valley's sandstone cliffs.",
+          "tags": [
+            "Adventure"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "transfer",
+      "title": "Khardung La Drive",
+      "location": "Leh → Nubra",
+      "day": 3,
+      "start": "07:00",
+      "end": "11:00",
+      "cost": 4500,
+      "description": "Cross Khardung La into Nubra Valley.",
+      "lat": 34.2778,
+      "lng": 77.6044
+    },
+    {
+      "category": "activity",
+      "title": "Diskit Monastery",
+      "location": "Diskit",
+      "day": 3,
+      "start": "11:30",
+      "end": "13:00",
+      "cost": 300,
+      "description": "Diskit monastery and its hilltop Buddha.",
+      "lat": 34.541,
+      "lng": 77.5594,
+      "tags": [
+        "Culture",
+        "Nature"
+      ],
+      "alternatives": [
+        {
+          "title": "Nubra Valley Riverside Picnic",
+          "location": "Nubra Valley",
+          "cost": 500,
+          "description": "An unhurried picnic by the Shyok river with mountain views.",
+          "tags": [
+            "Relaxed"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "hotel",
+      "title": "Nubra Camp Check-in",
+      "location": "Hunder, Nubra",
+      "day": 3,
+      "start": "15:00",
+      "end": "15:30",
+      "cost": 5500,
+      "description": "Check-in at the Nubra camp.",
+      "lat": 34.58,
+      "lng": 77.47
+    },
+    {
+      "category": "transfer",
+      "title": "Nubra → Pangong Transfer",
+      "location": "Nubra → Pangong",
+      "day": 4,
+      "start": "07:30",
+      "end": "12:00",
+      "cost": 5000,
+      "description": "Long drive from Nubra to Pangong.",
+      "lat": 34.2,
+      "lng": 77.9
+    },
+    {
+      "category": "activity",
+      "title": "Pangong Lake",
+      "location": "Pangong Lake",
+      "day": 4,
+      "start": "13:00",
+      "end": "17:00",
+      "cost": 1000,
+      "description": "Afternoon at Pangong Lake.",
+      "lat": 33.7333,
+      "lng": 78.65,
+      "tags": [
+        "Nature",
+        "Photography"
+      ],
+      "alternatives": [
+        {
+          "title": "Pangong Lake Kayaking",
+          "location": "Pangong Lake",
+          "cost": 1800,
+          "description": "A guided kayak session on Pangong's still, high-altitude waters.",
+          "tags": [
+            "Adventure"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "hotel",
+      "title": "Pangong Camp",
+      "location": "Spangmik",
+      "day": 4,
+      "start": "17:30",
+      "end": "18:00",
+      "cost": 5000,
+      "description": "Overnight at the lakeside camp.",
+      "lat": 33.7333,
+      "lng": 78.65
+    },
+    {
+      "category": "transfer",
+      "title": "Pangong → Leh Drive",
+      "location": "Pangong → Leh",
+      "day": 5,
+      "start": "08:00",
+      "end": "14:00",
+      "cost": 5500,
+      "description": "Drive back to Leh.",
+      "lat": 34.0,
+      "lng": 78.0
+    },
+    {
+      "category": "activity",
+      "title": "Shanti Stupa Sunset",
+      "location": "Shanti Stupa",
+      "day": 5,
+      "start": "17:00",
+      "end": "19:00",
+      "cost": 300,
+      "description": "Sunset at Shanti Stupa.",
+      "lat": 34.1796,
+      "lng": 77.5662,
+      "tags": [
+        "Photography",
+        "Relaxed"
+      ],
+      "alternatives": [
+        {
+          "title": "Leh Rooftop Dinner Experience",
+          "location": "Leh",
+          "cost": 1100,
+          "description": "A rooftop farewell dinner overlooking Leh as the sun sets.",
+          "tags": [
+            "Food"
+          ],
+          "lat": 34.1651,
+          "lng": 77.5847
+        }
+      ]
+    },
+    {
+      "category": "hotel",
+      "title": "Leh Hotel",
+      "location": "Leh",
+      "day": 5,
+      "start": "19:30",
+      "end": "20:00",
+      "cost": 4500,
+      "description": "Final night in Leh.",
+      "lat": 34.1642,
+      "lng": 77.5848
+    },
+    {
+      "category": "transfer",
+      "title": "Hotel → Airport",
+      "location": "Leh → Airport",
+      "day": 6,
+      "start": "05:00",
+      "end": "05:45",
+      "cost": 1200,
+      "description": "Early transfer to Leh airport.",
+      "lat": 34.1526,
+      "lng": 77.5771
+    },
+    {
+      "category": "return",
+      "title": "",
+      "location": "Leh Airport",
+      "day": 6,
+      "start": "07:00",
+      "end": "08:30",
+      "cost": 0,
+      "description": "Return flight home.",
+      "lat": 34.1359,
+      "lng": 77.5465,
+      "role": "return"
+    }
+  ]
+}

@@ -19,6 +19,8 @@ import time
 
 import httpx
 
+from app.core import llm_budget
+
 from app.config import get_settings
 
 logger = logging.getLogger("safarsathi.nugen")
@@ -55,6 +57,9 @@ class NugenClient:
             return None
         if time.monotonic() < self._paused_until:
             self.last_error = "rate limited (cooling down)"
+            return None
+        if not llm_budget.budget().acquire():
+            self.last_error = "daily AI call limit reached"
             return None
         payload = {
             "model": self.model_id,

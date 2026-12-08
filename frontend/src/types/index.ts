@@ -112,6 +112,12 @@ export interface Disruption {
   detectedAt: string;
   /** Plain-language explanation of the cascade, built by the backend from the engine output. */
   narrative?: string | null;
+  /** True when this was triggered on top of other still-active disruptions. */
+  stacked?: boolean;
+  /** Labels of the earlier, still-active disruptions this one is stacked on. */
+  stackedOn?: string[];
+  /** Things the traveler should know, e.g. an earlier disruption left unresolved on purpose. */
+  warnings?: string[];
 }
 
 export interface CascadeStep {
@@ -148,6 +154,9 @@ export interface RecoveryChange {
   nodeLabel: string;
   changeType: 'rebooked' | 'rescheduled' | 'cancelled' | 'preserved' | 'new';
   description: string;
+  /** When the booking starts/ends if the plan is applied (ISO); the description alone does not say which day. */
+  newStart?: string | null;
+  newEnd?: string | null;
 }
 
 export interface ScoreBreakdown {
@@ -177,6 +186,8 @@ export interface RiskCardData {
   historicalRisk: string;
   downstreamImpact: number;
   recommendation: string;
+  /** A live observation that fed this card's score (e.g. airport departure delays). */
+  liveSignal?: string | null;
 }
 
 export interface Alert {

@@ -8,8 +8,8 @@ import { BedDouble, Car, CheckCircle2, MessageSquareText, Plane, RefreshCcw, Tic
 
 type Tone = 'safe' | 'danger' | 'risk' | 'brand';
 const toneDot: Record<Tone, string> = { safe: 'bg-safe', danger: 'bg-danger', risk: 'bg-risk', brand: 'bg-brand-cyan' };
-const toneText: Record<Tone, string> = { safe: 'text-safe', danger: 'text-danger', risk: 'text-risk-dark', brand: 'text-brand' };
-const toneTile: Record<Tone, string> = { safe: 'bg-safe-light text-safe', danger: 'bg-danger-light text-danger', risk: 'bg-risk-light text-risk-dark', brand: 'bg-brand-light text-brand' };
+const toneText: Record<Tone, string> = { safe: 'text-safe-dark', danger: 'text-danger-dark', risk: 'text-risk-dark', brand: 'text-brand' };
+const toneTile: Record<Tone, string> = { safe: 'bg-safe-light text-safe-dark', danger: 'bg-danger-light text-danger-dark', risk: 'bg-risk-light text-risk-dark', brand: 'bg-brand-light text-brand' };
 
 const legs: { icon: typeof Plane; kind: string; title: string; city: string; time: string; status: string; tone: Tone }[] = [
   { icon: Plane, kind: 'Flight', title: 'Mumbai → Delhi', city: 'Mumbai', time: '08:00', status: '+95 min', tone: 'danger' },

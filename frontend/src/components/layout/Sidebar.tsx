@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import { useOverlayKeyboard } from '@/hooks/useOverlayKeyboard';
 import { cn } from '@/lib/utils';
 import { useRouter } from '@/lib/router';
 import { useApp } from '@/store/AppContext';
@@ -12,17 +14,19 @@ interface SidebarProps {
 }
 
 export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
+  const drawerRef = useRef<HTMLElement>(null);
+  useOverlayKeyboard(mobileOpen, onCloseMobile, drawerRef);
   return (
     <>
       {/* Tablet rail + desktop sidebar */}
-      <aside className="relative z-30 hidden h-screen shrink-0 flex-col overflow-hidden border-r border-line bg-white/80 backdrop-blur-xl md:flex md:w-[84px] xl:w-[264px]">
+      <aside aria-label="Sidebar navigation" className="relative z-30 hidden h-screen shrink-0 flex-col overflow-hidden border-r border-line bg-white/80 backdrop-blur-xl md:flex md:w-[84px] xl:w-[264px]">
         <SidebarContent />
       </aside>
       {/* Mobile drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-[90] md:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
           <div className="absolute inset-0 bg-ink/30 backdrop-blur-sm animate-fade-in" onClick={onCloseMobile} />
-          <aside className="relative flex h-full w-[280px] flex-col overflow-hidden bg-white shadow-lift animate-slide-in-right">
+          <aside ref={drawerRef} tabIndex={-1} className="relative flex h-full w-[280px] flex-col overflow-hidden bg-white shadow-lift outline-none animate-slide-in-right">
             <button onClick={onCloseMobile} className="absolute right-3 top-5 z-10 rounded-lg p-2 text-ink-muted hover:bg-canvas" aria-label="Close navigation">
               <X className="h-5 w-5" />
             </button>
@@ -66,8 +70,8 @@ function SidebarContent({ expanded = false, onNavigate }: { expanded?: boolean; 
 
   return (
     <div className="scrollbar-none relative flex h-full flex-col overflow-y-auto">
-      <button onClick={() => { navigate('dashboard'); onNavigate?.(); }} className={cn('px-5 pb-6 pt-6 text-left', !expanded && 'flex justify-center px-0 xl:block xl:px-5')} aria-label="Safar Sathi dashboard">
-        {expanded ? <Logo size="sm" /> : <><LogoMark className="h-10 w-14 xl:hidden" /><Logo size="sm" className="hidden xl:flex" /></>}
+      <button onClick={() => { navigate('dashboard'); onNavigate?.(); }} className={cn('px-5 pb-6 pt-6 text-left', !expanded && 'flex justify-center px-0 xl:block xl:px-5')}>
+        {expanded ? <Logo size="sm" /> : <><LogoMark className="h-10 w-14 xl:hidden" /><span className="sr-only xl:hidden">Safar Sathi dashboard</span><Logo size="sm" className="hidden xl:flex" /></>}
       </button>
       <nav className="space-y-1.5 px-3.5" aria-label="Primary">
         {primaryNav.map(item)}

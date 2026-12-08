@@ -16,6 +16,11 @@ class RecoveryChangeOut(CamelModel):
     node_label: str
     change_type: str
     description: str
+    # When the booking would start/end if this plan is applied (ISO). None for
+    # changes that do not move the booking. The description alone ("departing
+    # 08:00") does not say which day.
+    new_start: str | None = None
+    new_end: str | None = None
 
 
 class RecoveryOptionOut(CamelModel):

@@ -1,8 +1,8 @@
 # Render Blueprint for the SafarSathi backend.
 #
 # This deploys ONLY the backend (FastAPI). The database is Neon (external,
-# not managed by this blueprint - see DEPLOYMENT.md) and the frontend is
-# deployed separately to Vercel (also in DEPLOYMENT.md).
+# not managed by this blueprint) and the frontend is deployed separately to
+# Vercel. See the "Deploy" section of README.md.
 #
 # How to use:
 #   1. Push this repo to GitHub.
@@ -12,7 +12,7 @@
 #      dashboard after the first deploy (Render deliberately does not let a
 #      blueprint commit secrets to the repo).
 #
-# Full step-by-step walkthrough: DEPLOYMENT.md in the repo root.
+# Step-by-step: README.md, "Deploy" section.
 
 services:
   - type: web
@@ -37,8 +37,11 @@ services:
         value: production
       - key: REQUIRE_AUTHENTICATION
         value: "true"
+      # "true" = create the shared demo traveler + 3 demo trips on startup so the
+      # "Continue as Demo Traveler" button works for visitors. Real accounts stay
+      # isolated. Set to "false" for a deployment with real users.
       - key: SEED_DEMO_DATA
-        value: "false"
+        value: "true"
 
       # --- Optional integrations: leave blank to run on built-in fallbacks ---
       - key: ANTHROPIC_API_KEY
@@ -63,7 +66,14 @@ services:
         value: "true"
       - key: SOCIAL_SIGNALS_LIVE_ENABLED
         value: "true"
+      # Background re-scoring of every active trip. Runs inside the web process, so
+      # it only runs while the instance is awake: on a free Render plan that spins
+      # down when idle, alerts are only raised while someone is using the app.
       - key: RISK_PREDICTION_ENABLED
+        value: "true"
+      # Live airport departure delays (from Aviationstack) nudge connection risk.
+      # Off by default: the free Aviationstack tier is ~100 calls a month.
+      - key: AIRPORT_RISK_ENABLED
         value: "false"
       - key: EMAIL_NOTIFICATIONS_ENABLED
         value: "false"

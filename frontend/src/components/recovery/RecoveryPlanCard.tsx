@@ -54,7 +54,8 @@ export function RecoveryPlanCard({ option, route, rank, selected, isFastest, isC
       )}
       style={{ animationDelay: `${rank * 80}ms` }}
     >
-      <button onClick={onSelect} className="absolute inset-0 z-0 rounded-card" aria-pressed={selected} aria-label={`Select plan: ${option.name}`} />
+      <div className="relative">
+      <button onClick={onSelect} className="absolute inset-0 z-0 rounded-2xl" aria-pressed={selected} aria-label={`Select plan: ${option.name}`} />
       <div className="pointer-events-none relative z-[1] flex items-start justify-between gap-3">
         <div>
           <span className={cn('pill', toneClasses[badge.tone].pill)}><BadgeIcon className="h-3.5 w-3.5" />{badge.label}</span>
@@ -98,12 +99,13 @@ export function RecoveryPlanCard({ option, route, rank, selected, isFastest, isC
       <dl className="pointer-events-none relative z-[1] mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-4">
         <Metric label="Extra Cost" value={option.costDelta > 0 ? formatINR(option.costDelta) : formatINR(0)} />
         <Metric label="Arrival Time" value={arrival} />
-        <Metric label="Preserved" value={`${option.bookingsPreserved}/${option.totalBookings}`} accent="text-safe" />
+        <Metric label="Preserved" value={`${option.bookingsPreserved}/${option.totalBookings}`} accent="text-safe-dark" />
         <div className="bg-white px-2.5 py-2.5">
           <dt className="whitespace-nowrap text-[11px] text-ink-muted">Risk</dt>
           <dd className="mt-1"><span className={cn('pill capitalize', risk.pill)}><span className={cn('h-1.5 w-1.5 rounded-full', risk.solid)} />{option.residualRisk}</span></dd>
         </div>
       </dl>
+      </div>
 
       <div className="relative z-[1] mt-4 rounded-2xl bg-canvas/80">
         <button onClick={() => setWhyOpen((v) => !v)} className="flex w-full items-center justify-between px-4 py-3 text-left" aria-expanded={whyOpen}>

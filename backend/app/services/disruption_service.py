@@ -17,6 +17,8 @@ from app.repositories.node_repository import NodeRepository
 from app.schemas.disruption import CascadeStepOut, DisruptionOut, DisruptionRequest, ImpactEntryOut, PropagationResultOut
 from app.services.converters import format_time, to_engine_edge, to_engine_node
 from app.services import email_service
+from app.engines.stacked_propagation import StackedPropagation
+from app.services.disruption_stack import hits_of
 from app.services.trip_service import get_trip
 from app.core.pipeline_trace import traced
 
@@ -134,7 +136,7 @@ def _join(titles: list[str]) -> str:
 
 
 def disruption_narrative(nodes: list, primary_id: str, disruption_type: str, delay_minutes: int | None,
-                         impacts: dict, at_risk_value: float) -> str:
+                         impacts: dict, at_risk_value: float, stacked: bool = False) -> str:
     """Plain-language explanation of what the propagation engine computed:
     what happened, what it breaks and why (buffers), what is only at risk, and
     what is unaffected. Built only from the engine's output, so it is
@@ -184,14 +186,37 @@ def disruption_narrative(nodes: list, primary_id: str, disruption_type: str, del
     if at_risk:
         titles = [n.title for n in at_risk[:3]] + ([f"{len(at_risk) - 3} more"] if len(at_risk) > 3 else [])
         sentences.append(f"{_join(titles)} {'is' if len(at_risk) == 1 else 'are'} at risk of a late arrival.")
-    if safe:
+    if safe and not stacked:
+        # Not said for a stacked disruption: a booking this one leaves alone may
+        # still be broken by the disruption it is stacked on.
         titles = [n.title for n in safe[:3]] + ([f"{len(safe) - 3} more"] if len(safe) > 3 else [])
         sentences.append(f"{_join(titles)} {'is' if len(safe) == 1 else 'are'} unaffected.")
     if not broken and not at_risk:
-        sentences.append("Your connection buffers absorb it - nothing else needs to change.")
+        sentences.append(
+            "On its own it adds nothing new - your connection buffers absorb it."
+            if stacked
+            else "Your connection buffers absorb it - nothing else needs to change."
+        )
     elif at_risk_value > 0:
         sentences.append(f"₹{at_risk_value:,.0f} of bookings are exposed.")
     return " ".join(sentences)
+
+
+def _unstacked_warnings(left_behind) -> list[str]:
+    if not left_behind:
+        return []
+    labels = _join([d.label for d in left_behind])
+    return [
+        f"{labels} {'is' if len(left_behind) == 1 else 'are'} still unresolved and not part of this disruption. "
+        "Recover them, or trigger this with stacking on so they are planned together."
+    ]
+
+
+def _stack_prefix(background) -> str:
+    if not background:
+        return ""
+    labels = _join([d.label for d in background])
+    return f"Stacked on {labels}, which {'is' if len(background) == 1 else 'are'} still active. "
 
 
 @traced("service", lambda db, trip_id, request, *a, **k: f"Disruption service: {request.type}" + (f" +{request.delay_minutes} min" if request.delay_minutes else ""))
@@ -209,11 +234,26 @@ def trigger_disruption(
 
     primary_node = _resolve_primary_node(nodes, request.type, request.primary_node_id)
 
+    # Stacking: when asked to, join the trip's still-active disruption(s) instead
+    # of starting fresh. Nothing active means this is just a normal trigger.
+    disruption_repo = DisruptionRepository(db)
+    active = disruption_repo.active_stack(trip_id)
+    # Default (stack=None): join whatever is active. An explicit False opts out.
+    background = active if (request.stack is None or request.stack) else []
+    left_behind = [] if background else disruption_repo.list_unresolved(trip_id)
+    clash = next((d for d in background if d.primary_node_id == primary_node.id), None)
+    if clash is not None:
+        raise InvalidDisruptionError(
+            f"'{primary_node.title}' already has an active disruption ({clash.label}). "
+            "Recover it first, or pick a different booking."
+        )
+    propagator = StackedPropagation(_propagation_engine, hits_of(background))
+
     engine_nodes = [to_engine_node(n) for n in nodes]
     engine_edges = [to_engine_edge(e) for e in edges]
     detected_at = primary_node.scheduled_start
 
-    result = _propagation_engine.propagate(
+    propagate_args = dict(
         nodes=engine_nodes,
         edges=engine_edges,
         disrupted_node_id=primary_node.id,
@@ -221,7 +261,14 @@ def trigger_disruption(
         delay_minutes=request.delay_minutes,
         detected_at=detected_at,
     )
-    impacts = result.impacts
+    # `combined` is the true state of the trip (what gets persisted and shown);
+    # `own` is what THIS disruption is responsible for (its stats, cascade steps
+    # and narrative). With nothing stacked they are the same result.
+    combined = propagator.propagate_combined(**propagate_args)
+    own = propagator.propagate(**propagate_args) if background else combined
+    result = combined
+    impacts = combined.impacts
+    own_impacts = own.impacts
 
     # Persist computed status/timing back onto each node.
     for node in nodes:
@@ -237,11 +284,11 @@ def trigger_disruption(
         edge.status = EdgeStatus(target_status) if target_status in EdgeStatus._value2member_map_ else EdgeStatus.HEALTHY
         edge.animated = target_status == "broken"
 
-    non_healthy = [n for n in nodes if impacts[n.id].status != "healthy" and n.id != primary_node.id]
+    non_healthy = [n for n in nodes if own_impacts[n.id].status != "healthy" and n.id != primary_node.id]
     downstream_impact = len(non_healthy)
-    financial = _financial_engine.summarize([to_engine_node(n) for n in nodes], impacts, detected_at)
+    financial = _financial_engine.summarize([to_engine_node(n) for n in nodes], own_impacts, detected_at)
 
-    broken_count = sum(1 for n in nodes if impacts[n.id].status in ("broken", "cancelled"))
+    broken_count = sum(1 for n in nodes if own_impacts[n.id].status in ("broken", "cancelled"))
     if broken_count >= 1 and downstream_impact >= 3:
         impact_level = ImpactLevel.CRITICAL
     elif broken_count >= 1:
@@ -264,12 +311,13 @@ def trigger_disruption(
         refund_exposure=financial.potential_refund,
         detected_at=detected_at,
         resolved=False,
+        stacked=bool(background),
     )
     DisruptionRepository(db).save(disruption)
 
     step_order = 0
-    for node_id in result.sequence:
-        impact = impacts[node_id]
+    for node_id in own.sequence:
+        impact = own_impacts[node_id]
         if impact.status == "healthy":
             continue
         node = node_by_id[node_id]
@@ -296,7 +344,11 @@ def trigger_disruption(
             trip_id=trip_id,
             type=ActivityType.DISRUPTION,
             message=f"{disruption.label} triggered",
-            detail="Impact analysis in progress...",
+            detail=(
+                f"Stacked on {len(background)} active disruption(s). Impact analysis in progress..."
+                if background
+                else "Impact analysis in progress..."
+            ),
             timestamp=detected_at,
         )
     )
@@ -348,7 +400,13 @@ def trigger_disruption(
         refund_exposure=disruption.refund_exposure,
         cascade_steps=cascade_steps_out,
         detected_at=format_time(disruption.detected_at),
-        narrative=disruption_narrative(nodes, primary_node.id, request.type, request.delay_minutes, impacts, financial.at_risk_value),
+        narrative=_stack_prefix(background) + disruption_narrative(
+            nodes, primary_node.id, request.type, request.delay_minutes, own_impacts, financial.at_risk_value,
+            stacked=bool(background),
+        ),
+        stacked=bool(background),
+        stacked_on=[d.label for d in background],
+        warnings=_unstacked_warnings(left_behind),
     )
     impacts_out = [
         ImpactEntryOut(

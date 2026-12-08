@@ -69,7 +69,7 @@ export function LandingPage({ onGetStarted, onWatchDemo }: LandingPageProps) {
     <div className="min-h-screen bg-canvas text-ink">
       <header className={cn('fixed inset-x-0 top-0 z-50 transition', scrolled ? 'border-b border-line bg-white/85 shadow-card backdrop-blur-xl' : 'bg-white/40 backdrop-blur-md')}>
         <div className="mx-auto flex h-[76px] max-w-[1400px] items-center justify-between gap-6 px-4 sm:px-8">
-          <button onClick={() => go('home')} aria-label="Safar Sathi home"><Logo /></button>
+          <button onClick={() => go('home')} className="touch-height text-left"><Logo /></button>
           <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
             {navLinks.map((l) => (
               <button key={l.id} onClick={() => go(l.id)} aria-current={activeLink === l.id ? 'true' : undefined}
@@ -120,7 +120,7 @@ export function LandingPage({ onGetStarted, onWatchDemo }: LandingPageProps) {
               <div className="mt-8 inline-flex max-w-full flex-wrap gap-1 rounded-2xl border border-white/80 bg-white/70 p-1.5 shadow-card backdrop-blur" role="tablist" aria-label="Highlight in the scene">
                 {modes.map(({ id, label, icon: Icon }) => (
                   <button key={id} role="tab" aria-selected={focus === id} onClick={() => setFocus(id)}
-                    className={cn('flex items-center gap-2 rounded-xl px-4 py-2.5 text-[15px] font-medium transition', focus === id ? 'bg-white text-brand shadow-card' : 'text-ink-soft hover:text-ink')}>
+                    className={cn('touch-height flex items-center gap-2 rounded-xl px-4 py-2.5 text-[15px] font-medium transition', focus === id ? 'bg-white text-brand shadow-card' : 'text-ink-soft hover:text-ink')}>
                     <Icon className="h-5 w-5" />{label}
                   </button>
                 ))}
@@ -130,8 +130,10 @@ export function LandingPage({ onGetStarted, onWatchDemo }: LandingPageProps) {
               <dl className="mt-6 grid max-w-[640px] grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/80 bg-line/60 shadow-card backdrop-blur sm:grid-cols-4">
                 {stats.map(({ icon: Icon, value, label, tone }) => (
                   <div key={label} className="bg-white/80 px-4 py-4">
-                    <Icon className={cn('h-5 w-5', tone)} />
-                    <dd className="mt-2 font-display text-2xl font-extrabold text-ink">{value}</dd>
+                    <dd className="font-display text-2xl font-extrabold text-ink">
+                      <Icon className={cn('mb-2 block h-5 w-5', tone)} aria-hidden="true" />
+                      {value}
+                    </dd>
                     <dt className="text-xs text-ink-muted">{label}</dt>
                   </div>
                 ))}

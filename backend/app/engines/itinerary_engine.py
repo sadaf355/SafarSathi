@@ -32,8 +32,15 @@ class ItineraryEngine:
         self.financial_engine = financial_engine or FinancialEngine()
 
     def compute_node_risks(
-        self, nodes: list[EngineNode], edges: list[EngineEdge]
+        self,
+        nodes: list[EngineNode],
+        edges: list[EngineEdge],
+        operational: dict[str, tuple[int, str]] | None = None,
     ) -> list[NodeRiskSnapshot]:
+        """`operational` maps a node id to (live pressure 0-100, factor text) for
+        nodes whose connection depends on a place with a live signal (an airport's
+        current departure delays). Omitted, the result is purely deterministic."""
+        operational = operational or {}
         node_by_id = {n.id: n for n in nodes}
         dependency_count = {n.id: 0 for n in nodes}
         for edge in edges:
@@ -60,6 +67,8 @@ class ItineraryEngine:
                     moment=node.scheduled_start,
                     dependency_count=dependency_count.get(node.id, 0),
                     road=node.category == "transfer",
+                    operational_pressure=operational.get(node.id, (0, ""))[0],
+                    operational_note=operational.get(node.id, (0, ""))[1] or None,
                 )
                 snapshots.append(
                     NodeRiskSnapshot(node.id, result, True, available, required, recommended)

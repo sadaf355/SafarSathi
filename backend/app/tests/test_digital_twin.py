@@ -223,11 +223,27 @@ def test_nugen_client_degrades_gracefully():
     assert c.chat("s", "u") is None and c.chat("s", "u") is None and len(calls) == 1  # cool-down after 429
 
 
+def _nugen_replying(text):
+    return _nugen(lambda r: httpx.Response(200, json={"choices": [{"message": {"content": text}}]}))
+
+
 def test_twin_uses_nugen_when_configured(client, monkeypatch):
-    monkeypatch.setattr(nugen_service, "_client", _nugen(lambda r: httpx.Response(200, json={"choices": [{"message": {"content": "Aligned model reasoning."}}]})))
+    # A model answer is only used if it is grounded in the simulation it explains,
+    # so reply with the (grounded by construction) heuristic text for this scenario.
+    grounded = client.post(f"/api/trips/{TRIP}/digital-twin/simulate", json=MONSOON).json()["explanation"]
+    monkeypatch.setattr(nugen_service, "_client", _nugen_replying(grounded))
     body = client.post(f"/api/trips/{TRIP}/digital-twin/simulate", json=MONSOON).json()
-    assert body["explanation"] == "Aligned model reasoning." and body["explanationSource"] == "nugen"
+    assert body["explanation"] == grounded and body["explanationSource"] == "nugen"
     assert body["model"] == "safar-sathi-travel-twin-v1"
+
+
+def test_twin_rejects_a_nugen_answer_that_quotes_figures_it_was_never_given(client, monkeypatch):
+    heuristic = client.post(f"/api/trips/{TRIP}/digital-twin/simulate", json=MONSOON).json()["explanation"]
+    monkeypatch.setattr(nugen_service, "_client", _nugen_replying("Delhi → Leh is at 12% risk, costing you ₹91,000 over 400 minutes."))
+    body = client.post(f"/api/trips/{TRIP}/digital-twin/simulate", json=MONSOON).json()
+    assert body["explanationSource"] == "heuristic"
+    assert body["explanation"] == heuristic
+    assert "91,000" not in body["explanation"]
 
 
 def test_settings_expose_nugen_defaults():

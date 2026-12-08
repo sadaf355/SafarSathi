@@ -1,3 +1,4 @@
+import { AiNotice } from '@/components/ai/AiNotice';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '@/store/AppContext';
 import { useAuth } from '@/store/AuthContext';
@@ -20,7 +21,7 @@ import { AlertCircle, BedDouble, Car, CircleHelp, Clock3, FileText, GitCompareAr
 
 const stamp = () => new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 /** A chat message plus the recovery plan the assistant proposed with it, if any. */
-type ThreadMessage = ChatMessage & { proposedOptionId?: string };
+type ThreadMessage = ChatMessage & { proposedOptionId?: string; notice?: string };
 /** The backend adds `proposedRecoveryId` when the assistant proposes a plan; it never applies it. */
 type AnswerWithProposal = api.AssistantAnswer & { proposedRecoveryId?: string | null };
 const chatCache = new Map<string, ThreadMessage[]>();
@@ -89,7 +90,7 @@ export function AssistantPage() {
         // Only a plan that is among the currently loaded options can be proposed;
         // anything else is ignored rather than guessed at.
         const proposed = answer.proposedRecoveryId ? ranked.find((o) => o.id === answer.proposedRecoveryId) : undefined;
-        push({ role: 'assistant', content: answer.content, references: answer.references, optionIds, proposedOptionId: proposed?.id });
+        push({ role: 'assistant', content: answer.content, references: answer.references, optionIds, proposedOptionId: proposed?.id, notice: answer.notice ?? undefined });
         if (proposed) setConfirm(proposed);
       }
     } catch (err) {
@@ -166,6 +167,7 @@ export function AssistantPage() {
               return (
               <div key={m.id} className="space-y-3">
                 <MessageBubble message={m} initials={initials} />
+                {m.role === 'assistant' && <AiNotice notice={m.notice} />}
                 {m.role === 'assistant' && proposal && appliedRecovery?.id !== proposal.id && (
                   <div className="sm:pl-14">
                     <ActionCard option={proposal} onReview={() => setConfirm(proposal)} />

@@ -115,7 +115,7 @@ export function RecoveryPage() {
               <span>{formatDateRange(trip.startDate, trip.endDate)}</span>
               <span className="h-4 w-px bg-line-strong" />
               <span className="font-medium text-ink-soft">{tripType(trip)}</span>
-              {activeDisruption && <><span className="h-4 w-px bg-line-strong" /><span className="font-medium text-danger">{activeDisruption.label}</span></>}
+              {activeDisruption && <><span className="h-4 w-px bg-line-strong" /><span className="font-medium text-danger-dark">{activeDisruption.label}</span></>}
             </div>
             <div className="mt-4"><JourneyRoute journey={journey} compact /></div>
           </section>
@@ -182,7 +182,7 @@ export function RecoveryPage() {
 
             {unavailable.map((o) => (
               <div key={o.id} className="rounded-2xl border border-danger/20 bg-danger-light/60 p-4 text-sm">
-                <div className="font-semibold text-danger">{o.name}</div>
+                <div className="font-semibold text-danger-dark">{o.name}</div>
                 <p className="mt-1 text-ink-soft">{toConciseLine(o.providerReason || o.description, 140)}</p>
               </div>
             ))}
@@ -244,7 +244,7 @@ export function RecoveryPage() {
               </ul>
               <div className="mt-4 grid grid-cols-3 gap-3 text-xs">
                 <div>Extra cost<b className="mt-0.5 block text-sm text-ink">{formatINR(Math.max(0, selected.costDelta))}</b></div>
-                <div>Bookings kept<b className="mt-0.5 block text-sm text-safe">{selected.bookingsPreserved}/{selected.totalBookings}</b></div>
+                <div>Bookings kept<b className="mt-0.5 block text-sm text-safe-dark">{selected.bookingsPreserved}/{selected.totalBookings}</b></div>
                 <div>Risk<b className="mt-0.5 block text-sm capitalize text-ink">{selected.residualRisk}</b></div>
               </div>
             </div>

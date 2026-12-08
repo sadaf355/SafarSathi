@@ -25,10 +25,18 @@ dist-pipeline
 .env.docker
 
 # Backend (Python)
+.venv
 backend/.venv
 backend/__pycache__
 backend/**/__pycache__
 backend/*.db
+backend/*.db-wal
+backend/*.db-shm
+
+# Demo recordings and Playwright artifacts
+demo/*.webm
+frontend/test-results/
+frontend/playwright-report/
 backend/.pytest_cache
 backend/.mypy_cache
 backend/.ruff_cache

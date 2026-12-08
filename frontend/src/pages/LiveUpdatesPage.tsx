@@ -8,8 +8,8 @@ import { RouteMap, type MapLayers } from '@/components/travel/RouteMap';
 import { DestinationImage } from '@/components/travel/DestinationImage';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ScoreRing } from '@/components/ui/ScoreRing';
-import { riskTone, toneClasses } from '@/lib/status';
 import { QuickActions } from '@/components/dashboard/QuickActions';
+import { RiskCardItem } from '@/components/risk/RiskCardItem';
 import { Modal } from '@/components/ui/Modal';
 import { sceneImages } from '@/lib/destinationImages';
 import { formatDateRange, formatTime, nodeKind, parseDate, routeCities, tripLifecycle } from '@/lib/journey';
@@ -105,7 +105,7 @@ export function LiveUpdatesPage() {
           <>
             <div className="flex rounded-2xl border border-line bg-white p-1.5 shadow-card" role="tablist" aria-label="View">
               {(['map', 'list'] as const).map((v) => (
-                <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={cn('rounded-xl px-5 py-2.5 text-sm font-semibold transition', view === v ? 'bg-brand text-white shadow-glow' : 'text-ink-soft hover:bg-canvas')}>
+                <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={cn('rounded-xl px-5 py-2.5 text-sm font-semibold transition', view === v ? 'bg-brand text-white' : 'text-ink-soft hover:bg-canvas')}>
                   {v === 'map' ? 'Map View' : 'List View'}
                 </button>
               ))}
@@ -191,16 +191,7 @@ export function LiveUpdatesPage() {
               </div>
               <ul className="space-y-3">
                 {risk.cards.map((c) => (
-                  <li key={`${c.nodeId}-${c.riskType}`} className="rounded-xl border border-line p-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold text-ink">{c.nodeLabel}</div>
-                        <div className="eyebrow mt-0.5">{c.riskType}</div>
-                      </div>
-                      <span className={cn('pill tabular-nums', toneClasses[riskTone[c.riskLevel] ?? 'muted'].pill)}>{c.riskPercent}%</span>
-                    </div>
-                    <p className="mt-2 text-xs text-ink-muted">{c.recommendation}</p>
-                  </li>
+                  <RiskCardItem key={`${c.nodeId}-${c.riskType}`} card={c} />
                 ))}
               </ul>
             </div>

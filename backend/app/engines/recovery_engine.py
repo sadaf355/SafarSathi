@@ -119,6 +119,18 @@ def _earliest_available_time(node_id: str, edges: list[EngineEdge], impacts: dic
     return datetime.max
 
 
+# A rebooking earlier than the day the traveller planned to fly is only offered as
+# an explicitly labelled "fly early" option, and only if it is at least this much
+# earlier (a few hours' difference on the same day is just a different flight).
+EARLY_DEPARTURE_THRESHOLD = timedelta(hours=12)
+MAX_EARLY_OPTIONS = 2
+
+
+def _planned_day_start(node: EngineNode) -> datetime:
+    """Midnight at the start of the day the booking was originally planned for."""
+    return node.scheduled_start.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
 def blocks_plan(node: EngineNode, impacts: dict[str, NodeImpact], disrupted_node_id: str) -> bool:
     """A broken node makes a plan infeasible - except the disrupted connection
     marker itself, which a rebooked onward leg replaces rather than repairs."""
@@ -149,6 +161,16 @@ class RecoveryEngine:
         self.financial_engine = financial_engine or FinancialEngine()
         self.refund_engine = refund_engine or RefundEngine()
         self.scoring_engine = scoring_engine or ScoringEngine()
+
+    def with_propagation(self, propagation) -> "RecoveryEngine":
+        """A copy of this engine that uses `propagation` for every simulation.
+        Used for stacked disruptions (see engines/stacked_propagation.py); the
+        shared engine is never mutated, so concurrent requests cannot interfere."""
+        import copy
+
+        clone = copy.copy(self)
+        clone.propagation = propagation
+        return clone
 
     def _provider_for(self, category: str):
         return {
@@ -255,7 +277,9 @@ class RecoveryEngine:
             c.score = s.score
             c.score_breakdown = s.breakdown
 
-        return sorted(feasible, key=lambda c: -c.score)
+        # Plans that keep the traveller's dates always come before "fly early" ones,
+        # whatever the scores say: the recommended plan must not cut the trip short.
+        return sorted(feasible, key=lambda c: (c.key.startswith("flight-early-"), -c.score))
 
     def _keep_current_plan(
         self, nodes: list[EngineNode], edges: list[EngineEdge], impacts: dict[str, NodeImpact]
@@ -302,18 +326,32 @@ class RecoveryEngine:
             # First leg of the trip: nothing upstream constrains it, so look for
             # alternatives from its own scheduled departure.
             earliest = target.scheduled_start
+        # The traveller planned to fly on a particular day; a replacement should not
+        # quietly move the whole trip earlier. Search from that day onward, and offer
+        # anything earlier only as a separate, clearly labelled plan.
+        floor = _planned_day_start(target)
+        search_from = max(earliest, floor)
         try:
             alternatives = self.flight_provider.get_alternatives(
-                target.origin_code or "", target.destination_code or "", earliest, target.confirmation
+                target.origin_code or "", target.destination_code or "", search_from, target.confirmation
             )
+            early_alternatives: list[ProviderAlternative] = []
+            if earliest < floor - EARLY_DEPARTURE_THRESHOLD:
+                early_alternatives = [
+                    a
+                    for a in self.flight_provider.get_alternatives(
+                        target.origin_code or "", target.destination_code or "", earliest, target.confirmation
+                    )
+                    if a.departure < floor
+                ][:MAX_EARLY_OPTIONS]
         except ProviderFailureError as exc:
             return [self._provider_unavailable_plan(target, exc.provider_name, exc.reason)]
 
-        if not alternatives:
+        if not alternatives and not early_alternatives:
             return [
                 self._provider_unavailable_plan(
                     target, self.flight_provider.__class__.__name__,
-                    f"No alternatives were returned for {target.origin_code or ''} → {target.destination_code or ''} after {earliest:%d %b %H:%M}."
+                    f"No alternatives were returned for {target.origin_code or ''} → {target.destination_code or ''} after {search_from:%d %b %H:%M}."
                 )
             ]
 
@@ -322,6 +360,12 @@ class RecoveryEngine:
             results.append(
                 self._simulate_flight_alternative(
                     target, alt, nodes, edges, impacts, disrupted_node_id, disruption_type, delay_minutes, detected_at
+                )
+            )
+        for alt in early_alternatives:
+            results.append(
+                self._simulate_flight_alternative(
+                    target, alt, nodes, edges, impacts, disrupted_node_id, disruption_type, delay_minutes, detected_at, early=True
                 )
             )
         return results
@@ -337,6 +381,7 @@ class RecoveryEngine:
         disruption_type: str,
         delay_minutes: int | None,
         detected_at: datetime,
+        early: bool = False,
     ) -> RecoveryPlanResult:
         provider_issues: list[str] = []
         working_nodes = _clone_nodes(nodes)
@@ -438,14 +483,25 @@ class RecoveryEngine:
         comfort = 90 if alt.tier == "premium" else max(40, 70 - len(actions) * 3)
 
         tag, tag_color, name = self._label_for(alt, time_impact, cost_delta)
+        description = (
+            f"Rebook {target.title} to {alt.provider} {alt.confirmation_hint} "
+            f"departing {alt.departure.strftime('%H:%M')}."
+        )
+        if early:
+            days_early = (target.scheduled_start.date() - alt.departure.date()).days
+            tag, tag_color = "FLY EARLY", "amber"
+            name = f"Fly home early: {alt.provider} {alt.confirmation_hint}"
+            description += (
+                f" This is {days_early} day(s) before the {target.scheduled_start:%d %b} you planned, "
+                "so the rest of the trip would be cut short."
+            )
 
         return RecoveryPlanResult(
-            key=f"flight-{alt.confirmation_hint}",
+            key=f"flight-{'early-' if early else ''}{alt.confirmation_hint}",
             name=name,
             tag=tag,
             tag_color=tag_color,
-            description=f"Rebook {target.title} to {alt.provider} {alt.confirmation_hint} "
-            f"departing {alt.departure.strftime('%H:%M')}.",
+            description=description,
             cost_delta=cost_delta,
             time_impact_minutes=time_impact,
             bookings_preserved=preserved,

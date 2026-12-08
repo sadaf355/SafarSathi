@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 
-from app.api.routes import assistant, auth, digital_twin, disruptions, health, live, pipeline, recovery, social_signals, trips, weather
+from app.api.routes import ai_status, assistant, auth, budget, digital_twin, disruptions, health, live, pipeline, planner, recovery, social_signals, trips, weather
 from app.config import get_settings
 from app.core.logging import configure_logging, init_sentry
 from app.core.middleware import RequestTimingMiddleware
@@ -80,7 +80,7 @@ app.add_middleware(PipelineTraceMiddleware)  # no-op unless a request carries X-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
-    allow_origin_regex=r"^https:\/\/.*\.vercel\.app$",
+    allow_origin_regex=settings.cors_origin_regex or None,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -118,6 +118,9 @@ async def root():
 app.include_router(health.router)
 app.include_router(trips.router)
 app.include_router(trips.geocode_router)
+app.include_router(planner.router)
+app.include_router(budget.router)
+app.include_router(ai_status.router)
 app.include_router(disruptions.router)
 app.include_router(recovery.router)
 app.include_router(assistant.router)

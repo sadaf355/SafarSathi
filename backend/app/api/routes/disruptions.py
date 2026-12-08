@@ -13,6 +13,8 @@ from app.services.converters import format_time, to_engine_edge, to_engine_node
 from app.engines.financial_engine import FinancialEngine
 from app.engines.itinerary_engine import ItineraryEngine
 from app.engines.propagation_engine import PropagationEngine
+from app.engines.stacked_propagation import StackedPropagation
+from app.services.disruption_stack import current_stack, hits_of
 
 router = APIRouter(prefix="/api/trips/{trip_id}", tags=["disruptions"])
 _propagation_engine = PropagationEngine()
@@ -47,14 +49,18 @@ def repropagate(trip_id: str, request: Request, db: Session = Depends(get_db), t
     except trip_service.TripNotFoundError:
         raise HTTPException(status_code=404, detail=f"Trip '{trip_id}' not found")
 
-    disruption = DisruptionRepository(db).latest_unresolved(trip_id)
-    if disruption is None:
+    stack = current_stack(db, trip_id)
+    if not stack:
         raise HTTPException(status_code=400, detail="No active disruption to propagate.")
+    disruption = stack[0]
 
     node_repo = NodeRepository(db)
     nodes = node_repo.list_for_trip(trip_id)
     edges = node_repo.list_edges_for_trip(trip_id)
-    result = _propagation_engine.propagate(
+    # The disruption being worked on (first in trip order) plus the rest of the stack.
+    background = stack[1:]
+    propagator = StackedPropagation(_propagation_engine, hits_of(background))
+    propagate_args = dict(
         nodes=[to_engine_node(n) for n in nodes],
         edges=[to_engine_edge(e) for e in edges],
         disrupted_node_id=disruption.primary_node_id,
@@ -62,6 +68,8 @@ def repropagate(trip_id: str, request: Request, db: Session = Depends(get_db), t
         delay_minutes=disruption.delay_minutes,
         detected_at=disruption.detected_at,
     )
+    result = propagator.propagate_combined(**propagate_args)
+    own_impacts = propagator.propagate(**propagate_args).impacts if background else result.impacts
     from app.schemas.disruption import CascadeStepOut, DisruptionOut
 
     disruption_out = DisruptionOut(
@@ -80,10 +88,12 @@ def repropagate(trip_id: str, request: Request, db: Session = Depends(get_db), t
             for s in disruption.cascade_steps
         ],
         detected_at=format_time(disruption.detected_at),
-        narrative=disruption_service.disruption_narrative(
+        narrative=disruption_service._stack_prefix(background) + disruption_service.disruption_narrative(
             nodes, disruption.primary_node_id, disruption.type.value, disruption.delay_minutes,
-            result.impacts, disruption.financial_exposure,
+            own_impacts, disruption.financial_exposure, stacked=bool(background),
         ),
+        stacked=disruption.stacked,
+        stacked_on=[d.label for d in background],
     )
     impacts_out = [
         ImpactEntryOut(
@@ -137,7 +147,19 @@ def simulate_disruption(
     detected_at = primary_node.scheduled_start
     engine_nodes = [to_engine_node(n) for n in nodes]
     engine_edges = [to_engine_edge(e) for e in edges]
-    result = _propagation_engine.propagate(
+    # Preview of a stacked trigger: same rules as the real one, nothing written.
+    disruption_repo = DisruptionRepository(db)
+    background = disruption_repo.active_stack(trip_id) if (payload.stack is None or payload.stack) else []
+    left_behind = [] if background else disruption_repo.list_unresolved(trip_id)
+    clash = next((d for d in background if d.primary_node_id == primary_node.id), None)
+    if clash is not None:
+        raise HTTPException(
+            status_code=400,
+            detail=f"'{primary_node.title}' already has an active disruption ({clash.label}). "
+            "Recover it first, or pick a different booking.",
+        )
+    propagator = StackedPropagation(_propagation_engine, hits_of(background))
+    propagate_args = dict(
         nodes=engine_nodes,
         edges=engine_edges,
         disrupted_node_id=primary_node.id,
@@ -145,8 +167,11 @@ def simulate_disruption(
         delay_minutes=payload.delay_minutes,
         detected_at=detected_at,
     )
-    non_healthy = [n for n in nodes if result.impacts[n.id].status != "healthy" and n.id != primary_node.id]
-    financial = _financial_engine.summarize(engine_nodes, result.impacts)
+    combined = propagator.propagate_combined(**propagate_args)
+    own = propagator.propagate(**propagate_args) if background else combined
+    result = combined
+    non_healthy = [n for n in nodes if own.impacts[n.id].status != "healthy" and n.id != primary_node.id]
+    financial = _financial_engine.summarize(engine_nodes, own.impacts)
     preview_health_score = _itinerary_engine.compute_health_score(engine_nodes, engine_edges, result.impacts)
     from app.schemas.disruption import DisruptionOut
 
@@ -163,9 +188,13 @@ def simulate_disruption(
         refund_exposure=financial.potential_refund,
         cascade_steps=[],
         detected_at=format_time(detected_at),
-        narrative=disruption_service.disruption_narrative(
-            nodes, primary_node.id, payload.type, payload.delay_minutes, result.impacts, financial.at_risk_value,
+        narrative=disruption_service._stack_prefix(background) + disruption_service.disruption_narrative(
+            nodes, primary_node.id, payload.type, payload.delay_minutes, own.impacts, financial.at_risk_value,
+            stacked=bool(background),
         ),
+        stacked=bool(background),
+        stacked_on=[d.label for d in background],
+        warnings=disruption_service._unstacked_warnings(left_behind),
     )
     impacts_out = [
         ImpactEntryOut(

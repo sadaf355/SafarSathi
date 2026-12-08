@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from app.core.nugen_client import NugenClient
 from app.engines.digital_twin_engine import TwinRun, WeatherScenario, mode_of
 from app.core.pipeline_trace import traced
+from app.services import grounding
 
 logger = logging.getLogger("safarsathi.nugen")
 
@@ -64,6 +65,9 @@ class Reasoning:
     text: str
     source: str  # "nugen" | "heuristic"
     model: str | None = None
+    # Set when a model answer was thrown away because it quoted figures it was
+    # never given (see services/grounding.py); `text` is then the heuristic's.
+    rejected: str | None = None
 
 
 # ---- Grounded context -------------------------------------------------------------
@@ -188,7 +192,12 @@ def explain_weather_cascade(itinerary: list, weather_scenario: WeatherScenario, 
     if c.configured:
         text = c.chat(SYSTEM_PROMPT, json.dumps(ctx, ensure_ascii=False), max_tokens=450)
         if text:
-            return Reasoning(text=text, source="nugen", model=c.model_id)
+            report = grounding.check_cascade(ctx, text)
+            if report.ok:
+                return Reasoning(text=text, source="nugen", model=c.model_id)
+            # A confident wrong number is worse than a plainer right one.
+            logger.warning("Nugen cascade explanation rejected (%s); using the heuristic", report.reason)
+            return Reasoning(text=heuristic_explanation(ctx), source="heuristic", rejected=report.reason)
         logger.info("Nugen unavailable (%s); using heuristic cascade explanation", c.last_error)
     return Reasoning(text=heuristic_explanation(ctx), source="heuristic")
 
@@ -203,6 +212,11 @@ def explain_recovery_ranking(grounded: dict) -> str | None:
     text = c.chat(RECOVERY_PROMPT, json.dumps(grounded, ensure_ascii=False, default=str), max_tokens=350)
     if not text:
         logger.info("Nugen unavailable (%s); falling back for the recovery narrative", c.last_error)
+        return text
+    report = grounding.check_figures_only(grounded, text)
+    if not report.ok:
+        logger.warning("Nugen recovery narrative rejected (%s); falling back", report.reason)
+        return None
     return text
 
 
@@ -215,6 +229,8 @@ def mitigation_guidance(itinerary: list, weather_scenario: WeatherScenario, simu
         text = c.chat(MITIGATION_PROMPT, json.dumps(at_risk, ensure_ascii=False), max_tokens=250)
         if text:
             tips = [line.strip("-• ").strip() for line in text.splitlines() if line.strip()]
-            if tips:
+            if tips and grounding.check_figures_only(at_risk, " ".join(tips)).ok:
                 return tips[:4], "nugen"
+            if tips:
+                logger.warning("Nugen mitigation guidance rejected (figures not in the context); using the heuristic")
     return heuristic_mitigation(ctx), "heuristic"

@@ -1,9 +1,34 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from app.providers.base import ProviderFailureError, ActivityProvider, CancellationPolicy, ProviderAlternative
 from app.core.pipeline_trace import traced
+
+def _generic_activities(location: str, after: datetime) -> list[ProviderAlternative]:
+    """Three departures across the next two days for a place the catalogue does not list."""
+    slots = [
+        ("City Heritage Tours", "CHT-101", 1, 2, 4, 2500, "standard", 24),
+        ("Local Experiences Co", "LEC-102", 1, 8, 4, 1800, "budget", 12),
+        ("Signature Journeys", "SJT-103", 2, 3, 5, 4200, "premium", 48),
+    ]
+    return [
+        ProviderAlternative(
+            id=f"activity-sim-{i + 1}-{location}",
+            provider=name,
+            confirmation_hint=code,
+            origin=location,
+            destination=location,
+            departure=after + timedelta(days=day, hours=start),
+            arrival=after + timedelta(days=day, hours=start + length),
+            cost=cost,
+            tier=tier,
+            refundable=False,
+            refund_percentage=0.0,
+            cancellation_deadline_hours=deadline,
+        )
+        for i, (name, code, day, start, length, cost, tier, deadline) in enumerate(slots)
+    ]
 
 _CATALOGUE: dict[str, list[ProviderAlternative]] = {
     "Pangong Tso": [
@@ -39,6 +64,21 @@ _CATALOGUE: dict[str, list[ProviderAlternative]] = {
 }
 
 
+# Extra simulated operators/departures, so a cancelled tour leaves a real choice.
+_CATALOGUE["Pangong Tso"].extend([
+    ProviderAlternative(
+        id="pangong-nomad", provider="Nomad Expeditions", confirmation_hint="NE-PG-110",
+        origin="Pangong Tso", destination="Pangong Tso", departure=datetime(2025, 9, 13, 7, 0), arrival=datetime(2025, 9, 13, 18, 0),
+        cost=4200, tier="budget", refundable=False, refund_percentage=0.0, cancellation_deadline_hours=24,
+    ),
+    ProviderAlternative(
+        id="pangong-premium-camp", provider="Pangong Premium Day Experience", confirmation_hint="PPD-771",
+        origin="Pangong Tso", destination="Pangong Tso", departure=datetime(2025, 9, 14, 6, 0), arrival=datetime(2025, 9, 14, 18, 0),
+        cost=6900, tier="premium", refundable=True, refund_percentage=0.5, cancellation_deadline_hours=48,
+    ),
+])
+
+
 class MockActivityProvider(ActivityProvider):
 
     def __init__(self, failure_mode: str | None = None):
@@ -65,23 +105,7 @@ class MockActivityProvider(ActivityProvider):
             return []
         options = _CATALOGUE.get(location, [])
         if not options and self.failure_mode is None and location:
-            from datetime import timedelta
-            options = [
-                ProviderAlternative(
-                    id=f"activity-sim-1-{location}",
-                    provider="City Heritage Tours",
-                    confirmation_hint="CHT-101",
-                    origin=location,
-                    destination=location,
-                    departure=after + timedelta(days=1, hours=2),
-                    arrival=after + timedelta(days=1, hours=6),
-                    cost=2500,
-                    tier="standard",
-                    refundable=False,
-                    refund_percentage=0.0,
-                    cancellation_deadline_hours=24,
-                )
-            ]
+            options = _generic_activities(location, after)
         return sorted(
             [o for o in options if o.departure >= after], key=lambda o: o.departure
         )

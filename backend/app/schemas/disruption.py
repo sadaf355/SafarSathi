@@ -10,6 +10,12 @@ class DisruptionRequest(CamelModel):
     primary_node_id: str | None = None
     # A delay is never negative, and anything past two days is a cancellation.
     delay_minutes: int | None = Field(default=None, ge=0, le=48 * 60)
+    # Trigger this on top of the trip's still-active disruption(s). None (the
+    # default) decides for you: stack when one is active, because a second
+    # disruption that ignores the first describes a trip that does not exist.
+    # Pass false to record it as a separate event (the response then warns that
+    # the earlier one stays unresolved). Ignored when nothing is active.
+    stack: bool | None = None
 
 
 class CascadeStepOut(CamelModel):
@@ -33,6 +39,12 @@ class DisruptionOut(CamelModel):
     cascade_steps: list[CascadeStepOut]
     detected_at: str
     narrative: str | None = None
+    stacked: bool = False
+    # Labels of the earlier, still-active disruptions this one is stacked on.
+    stacked_on: list[str] = Field(default_factory=list)
+    # Things the traveler should know, e.g. an earlier disruption this one was
+    # deliberately NOT stacked on and which therefore stays unresolved.
+    warnings: list[str] = Field(default_factory=list)
 
 
 class ImpactEntryOut(CamelModel):

@@ -61,6 +61,10 @@ class RiskResult:
     recommendation: str = ""
 
 
+# The most a live operational signal can add to a connection's score.
+OPERATIONAL_PRESSURE_MAX_POINTS = 15
+
+
 def _clamp(value: float, low: float = 0, high: float = 100) -> int:
     return int(round(max(low, min(high, value))))
 
@@ -85,7 +89,14 @@ class RiskEngine:
         moment: datetime,
         dependency_count: int,
         road: bool = False,
+        operational_pressure: int = 0,
+        operational_note: str | None = None,
     ) -> RiskResult:
+        """`operational_pressure` (0-100) is a live observation about the place the
+        connection depends on, e.g. how late departures currently are at the
+        airport. It adds at most OPERATIONAL_PRESSURE_MAX_POINTS and, like every
+        other factor here, only moves the score within its band. 0 (the default)
+        changes nothing, so calls without a live signal are fully deterministic."""
         required_minutes = max(required_minutes, 1)
         recommended_minutes = max(recommended_minutes, required_minutes)
 
@@ -111,6 +122,8 @@ class RiskEngine:
         traffic = _road_traffic_factor(moment) if road else 1.0
         base *= traffic
         base += min(dependency_count, 6) * 1.5
+        if operational_pressure > 0:
+            base += min(max(operational_pressure, 0), 100) * OPERATIONAL_PRESSURE_MAX_POINTS / 100
 
         # Location/timing/dependency factors may move the score within a band,
         # never across it: a buffer below the minimum is always high risk, a
@@ -124,6 +137,8 @@ class RiskEngine:
             f"airport/location complexity factor for {location}",
             f"{dependency_count} downstream booking(s) depend on this connection",
         ]
+        if operational_pressure > 0 and operational_note:
+            factors.append(operational_note)
         if _time_of_day_factor(moment) > 1.0:
             factors.append("early-morning/late-night timing increases weather/ops variability")
         if traffic > 1.0:

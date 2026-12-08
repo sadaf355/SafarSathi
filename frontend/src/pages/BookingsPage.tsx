@@ -89,7 +89,7 @@ export function BookingsPage() {
         <div className="card flex flex-col gap-3 p-2.5 lg:flex-row lg:items-center">
           <div className="flex flex-1 gap-1 overflow-x-auto scrollbar-none" role="tablist" aria-label="Booking type">
             {tabs.map(({ id, label, icon: Icon }) => (
-              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn('flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-[15px] font-medium transition', tab === id ? 'bg-brand-light text-brand' : 'text-ink-soft hover:bg-canvas')}>
+              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn('flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-[15px] font-medium transition', tab === id ? 'bg-brand-light text-brand-dark' : 'text-ink-soft hover:bg-canvas')}>
                 <Icon className="h-5 w-5" /> {label} ({counts[id]})
               </button>
             ))}
@@ -129,7 +129,7 @@ export function BookingsPage() {
             </section>
           </div>
 
-          <aside className="grid grid-cols-1 content-start gap-5 lg:grid-cols-2 2xl:grid-cols-1">
+          <aside aria-label="Booking tools" className="grid grid-cols-1 content-start gap-5 lg:grid-cols-2 2xl:grid-cols-1">
             {nextTrip && (
               <section className="card p-5" aria-labelledby="upcoming-title">
                 <h2 id="upcoming-title" className="section-title">{tripLifecycle(nextTrip) === 'completed' ? 'Recent Trip Summary' : 'Upcoming Trip Summary'}</h2>
@@ -172,13 +172,13 @@ function SortMenu({ value, onChange }: { value: Sort; onChange: (s: Sort) => voi
   }, [open]);
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => setOpen((v) => !v)} className="btn-ghost" aria-haspopup="listbox" aria-expanded={open}>
-        <ArrowUpDown className="h-4 w-4" /> <span className="hidden sm:inline">{sortLabels[value]}</span> <ChevronDown className="h-4 w-4" />
+      <button onClick={() => setOpen((v) => !v)} className="btn-ghost" aria-haspopup="listbox" aria-expanded={open} aria-label={`Sort trips: ${sortLabels[value]}`}>
+        <ArrowUpDown className="h-4 w-4" aria-hidden="true" /> <span className="hidden sm:inline">{sortLabels[value]}</span> <ChevronDown className="h-4 w-4" aria-hidden="true" />
       </button>
       {open && (
         <div role="listbox" className="absolute right-0 top-full z-30 mt-2 w-48 rounded-2xl border border-line bg-white p-1.5 shadow-lift animate-scale-in">
           {(Object.keys(sortLabels) as Sort[]).map((s) => (
-            <button key={s} role="option" aria-selected={value === s} onClick={() => { onChange(s); setOpen(false); }} className={cn('flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm', value === s ? 'bg-brand-light text-brand' : 'text-ink-soft hover:bg-canvas')}>
+            <button key={s} role="option" aria-selected={value === s} onClick={() => { onChange(s); setOpen(false); }} className={cn('touch-height flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm', value === s ? 'bg-brand-light text-brand' : 'text-ink-soft hover:bg-canvas')}>
               {sortLabels[s]} {value === s && <CheckCircle2 className="h-4 w-4" />}
             </button>
           ))}
@@ -190,10 +190,10 @@ function SortMenu({ value, onChange }: { value: Sort; onChange: (s: Sort) => voi
 
 const lifecycleMeta = {
   disrupted: { label: 'Disruption Detected', cls: 'bg-danger-light text-danger-dark', dot: 'bg-danger' },
-  recovered: { label: 'Recovered', cls: 'bg-brand-light text-brand', dot: 'bg-brand' },
-  upcoming: { label: 'Upcoming Trip', cls: 'bg-safe-light text-safe', dot: 'bg-safe' },
-  'in-progress': { label: 'In Progress', cls: 'bg-safe-light text-safe', dot: 'bg-safe' },
-  confirmed: { label: 'Confirmed', cls: 'bg-safe-light text-safe', dot: 'bg-safe' },
+  recovered: { label: 'Recovered', cls: 'bg-brand-light text-brand-dark', dot: 'bg-brand' },
+  upcoming: { label: 'Upcoming Trip', cls: 'bg-safe-light text-safe-dark', dot: 'bg-safe' },
+  'in-progress': { label: 'In Progress', cls: 'bg-safe-light text-safe-dark', dot: 'bg-safe' },
+  confirmed: { label: 'Confirmed', cls: 'bg-safe-light text-safe-dark', dot: 'bg-safe' },
   completed: { label: 'Completed', cls: 'bg-canvas text-ink-muted', dot: 'bg-ink-faint' },
 };
 
@@ -232,11 +232,11 @@ function TripCard({ trip, current, onOpen, onMakeCurrent, onAsk }: { trip: Trip;
               )}
             </div>
           </div>
-          <h3 className="mt-2 flex flex-wrap items-center gap-x-2.5 font-display text-xl font-bold text-ink">
+          <h2 className="mt-2 flex flex-wrap items-center gap-x-2.5 font-display text-xl font-bold text-ink">
             {cities.map((c, i) => <span key={`${c}-${i}`} className="flex items-center gap-2.5">{i > 0 && <ArrowRight className="h-5 w-5" />}{c}</span>)}
-          </h3>
+          </h2>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-            {formatDateRange(trip.startDate, trip.endDate)} <span className="h-4 w-px bg-line-strong" /> <span className="pill bg-brand-light text-brand">{tripType(trip)}</span>
+            {formatDateRange(trip.startDate, trip.endDate)} <span className="h-4 w-px bg-line-strong" /> <span className="pill bg-brand-light text-brand-dark">{tripType(trip)}</span>
           </div>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
             {nodes.map((n) => <Segment key={n.id} node={n} />)}
@@ -247,7 +247,7 @@ function TripCard({ trip, current, onOpen, onMakeCurrent, onAsk }: { trip: Trip;
           {lc !== 'completed' && (
             affected > 0
               ? <div className="flex flex-1 items-center gap-2 rounded-xl bg-danger-light px-3 py-2.5 text-sm font-semibold text-danger-dark lg:flex-none"><TriangleAlert className="h-4 w-4" />{affected} Disruption{affected === 1 ? '' : 's'}</div>
-              : <div className="flex flex-1 items-center gap-2 rounded-xl bg-safe-light px-3 py-2.5 text-sm font-semibold text-safe lg:flex-none"><CheckCircle2 className="h-4 w-4" />{trip.status === 'recovered' ? 'Recovered' : 'On Track'}</div>
+              : <div className="flex flex-1 items-center gap-2 rounded-xl bg-safe-light px-3 py-2.5 text-sm font-semibold text-safe-dark lg:flex-none"><CheckCircle2 className="h-4 w-4" />{trip.status === 'recovered' ? 'Recovered' : 'On Track'}</div>
           )}
           <button onClick={onOpen} className="btn-outline flex-1 lg:flex-none">{lc === 'completed' ? 'Trip Summary' : 'View Details'} <ArrowRight className="h-4 w-4" /></button>
         </div>

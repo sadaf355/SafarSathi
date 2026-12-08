@@ -123,6 +123,28 @@ describe('ImpactAnalysisPanel Component', () => {
     expect(screen.getByText('Because AI-445 runs late, the Leh transfer can no longer be made.')).toBeInTheDocument();
   });
 
+  it('shows a warning when an earlier disruption was deliberately left unresolved', () => {
+    vi.mocked(AppContextModule.useApp).mockReturnValue({
+      activeDisruption: { ...mockDisruption, warnings: ['Delay Mumbai → Delhi by 3h is still unresolved and not part of this disruption.'] },
+      trip: mockTrip,
+      phase: 'analyzing',
+    } as unknown as MockAppContext);
+
+    render(<ImpactAnalysisPanel />);
+    expect(screen.getByRole('status')).toHaveTextContent(/still unresolved and not part of this disruption/);
+  });
+
+  it('shows no warning line when there is nothing to warn about', () => {
+    vi.mocked(AppContextModule.useApp).mockReturnValue({
+      activeDisruption: { ...mockDisruption, warnings: [] },
+      trip: mockTrip,
+      phase: 'analyzing',
+    } as unknown as MockAppContext);
+
+    render(<ImpactAnalysisPanel />);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
   it('reveals the dependency graph behind the "Why?" toggle', () => {
     globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
     vi.mocked(AppContextModule.useApp).mockReturnValue({

@@ -58,7 +58,7 @@ interface DisruptionModalProps {
 }
 
 export function DisruptionModal({ open, onClose }: DisruptionModalProps) {
-  const { triggerDisruption, tripId, isBusy, trip } = useApp();
+  const { triggerDisruption, tripId, isBusy, trip, activeDisruption, phase } = useApp();
   const { navigate } = useRouter();
   const [selected, setSelected] = useState<DisruptionType['id']>('flight-delay');
   const [delayMinutesInput, setDelayMinutesInput] = useState(95);
@@ -69,6 +69,12 @@ export function DisruptionModal({ open, onClose }: DisruptionModalProps) {
   const [analyzing, setAnalyzing] = useState(false);
   /** The booking this disruption applies to; undefined = let Safar Sathi pick. */
   const [nodeId, setNodeId] = useState<string | undefined>(undefined);
+  // A disruption is already active (not yet recovered): offer to add this one on
+  // top of it. On by default, because a second disruption that ignores the first
+  // describes a trip that does not exist.
+  const canStack = Boolean(activeDisruption) && (phase === 'disrupted' || phase === 'analyzing' || phase === 'recovering');
+  const [stackOptOut, setStackOptOut] = useState(false);
+  const stack = canStack && !stackOptOut;
   const speech = useSpeechInput((text) => {
     setSmartText((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
     setUnderstood(null);
@@ -88,7 +94,7 @@ export function DisruptionModal({ open, onClose }: DisruptionModalProps) {
     // 5-minute step and run into the endpoint's rate limit.
     const timer = setTimeout(() => {
       api
-        .simulateDisruption(tripId, { type: selected, delayMinutes, primaryNodeId })
+        .simulateDisruption(tripId, { type: selected, delayMinutes, primaryNodeId, stack })
         .then((result) => {
           if (!cancelled) setPreview(result);
         })
@@ -103,7 +109,7 @@ export function DisruptionModal({ open, onClose }: DisruptionModalProps) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [open, tripId, selected, delayMinutes, primaryNodeId]);
+  }, [open, tripId, selected, delayMinutes, primaryNodeId, stack]);
 
   const chooseType = (type: DisruptionType['id']) => {
     setSelected(type);
@@ -154,7 +160,7 @@ export function DisruptionModal({ open, onClose }: DisruptionModalProps) {
 
   const handleTrigger = async () => {
     onClose();
-    await triggerDisruption(selected, { delayMinutes, primaryNodeId });
+    await triggerDisruption(selected, { delayMinutes, primaryNodeId, stack });
     navigate('recovery');
   };
 
@@ -164,7 +170,7 @@ export function DisruptionModal({ open, onClose }: DisruptionModalProps) {
     <Modal open={open} onClose={onClose} title="Simulate a disruption" subtitle="Describe what happened or pick a scenario - Safar Sathi previews the ripple effect before anything changes." className="max-w-xl">
       <div className="space-y-4">
         <div className="rounded-xl border border-safar-blue/20 bg-safar-blue/5 p-4">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-safar-blue">Smart reporting</div>
+          <div className="text-[10px] font-bold uppercase tracking-wider text-brand-dark">Smart reporting</div>
           <div className="mt-1 text-sm font-semibold text-ink">What happened?</div>
           <div className="mt-3 flex gap-2">
             <textarea aria-label="Describe what happened" value={smartText} onChange={(e)=>{setSmartText(e.target.value);setUnderstood(null)}} rows={2} placeholder={speech.supported ? 'Type or tap the mic, e.g. My Mumbai to Delhi flight is delayed by 95 minutes.' : 'e.g. My Mumbai to Delhi flight is delayed by 95 minutes.'} className="min-h-20 flex-1 resize-none rounded-xl border border-line-strong bg-white px-3 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:border-safar-blue focus:outline-none"/>
@@ -185,7 +191,7 @@ export function DisruptionModal({ open, onClose }: DisruptionModalProps) {
             </div>
           </div>
           <div aria-live="polite" className="text-xs">
-            {speech.listening && <p className="mt-2 text-safar-blue">Listening… describe what happened.</p>}
+            {speech.listening && <p className="mt-2 text-brand-dark">Listening… describe what happened.</p>}
             {speech.error && <p className="mt-2 text-danger">{speech.error}</p>}
           </div>
           {understood && <div className="mt-3 rounded-lg border border-safar-safe/20 bg-white p-3 text-xs"><div className="font-semibold text-ink">I understood</div><div className="mt-1 text-ink-muted">{understood.label}</div><div className="mt-2 text-[10px] text-ink-muted">Review the details below before confirming.</div></div>}
@@ -235,7 +241,7 @@ export function DisruptionModal({ open, onClose }: DisruptionModalProps) {
           <div className="rounded-lg border border-line bg-white p-4 animate-fade-in">
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-medium text-ink">Delay by</span>
-              <span className="text-lg font-bold text-safar-blue">{delayMinutesInput} min</span>
+              <span className="text-lg font-bold text-brand-dark">{delayMinutesInput} min</span>
             </div>
             <input
               type="range"
@@ -265,7 +271,7 @@ export function DisruptionModal({ open, onClose }: DisruptionModalProps) {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <div className="text-[10px] text-ink-muted">Impact level</div>
-                <div className={cn('text-sm font-semibold', preview.disruption.impactLevel === 'low' ? 'text-safar-safe' : preview.disruption.impactLevel === 'medium' ? 'text-safar-risk' : 'text-safar-broken')}>
+                <div className={cn('text-sm font-semibold', preview.disruption.impactLevel === 'low' ? 'text-safe-dark' : preview.disruption.impactLevel === 'medium' ? 'text-risk-dark' : 'text-danger-dark')}>
                   {preview.disruption.impactLevel.toUpperCase()}
                 </div>
               </div>
@@ -278,6 +284,24 @@ export function DisruptionModal({ open, onClose }: DisruptionModalProps) {
             <div className="text-xs text-ink-muted">Preview unavailable right now - you can still apply the scenario.</div>
           )}
         </div>
+
+        {canStack && (
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line bg-canvas p-3 text-xs text-ink-soft">
+            <input
+              type="checkbox"
+              checked={stack}
+              onChange={(e) => setStackOptOut(!e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-line-strong text-safar-blue focus:ring-safar-blue"
+            />
+            <span>
+              <span className="font-semibold text-ink">Add to the active disruption</span>
+              {activeDisruption?.label ? <> ({activeDisruption.label})</> : null}
+              <span className="mt-0.5 block text-ink-muted">
+                Both apply together and are recovered one at a time, earliest in your trip first. Untick to treat this as a separate event.
+              </span>
+            </span>
+          </label>
+        )}
 
         <div className="flex items-center gap-2 rounded-lg bg-safar-risk/5 border border-safar-risk/20 p-3">
           <AlertTriangle className="h-4 w-4 shrink-0 text-safar-risk" />

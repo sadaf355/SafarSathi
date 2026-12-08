@@ -20,6 +20,9 @@ class RiskCardOut(CamelModel):
     historical_risk: str
     downstream_impact: int
     recommendation: str
+    # A live observation that fed this card's score (e.g. airport departure delays),
+    # in words. None when the score is purely from the itinerary and the heuristics.
+    live_signal: str | None = None
 
 
 class AlertOut(CamelModel):

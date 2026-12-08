@@ -144,7 +144,7 @@ function MapControls({ bounds }: { bounds: L.LatLngBounds | null }) {
       L.DomEvent.disableScrollPropagation(ref.current);
     }
   }, []);
-  const btn = 'flex h-10 w-10 items-center justify-center text-ink transition hover:bg-canvas hover:text-brand';
+  const btn = 'touch-target flex h-10 w-10 items-center justify-center text-ink transition hover:bg-canvas hover:text-brand';
   return (
     <div ref={ref} className="absolute right-4 top-1/2 z-[500] flex -translate-y-1/2 flex-col gap-3">
       <div className="overflow-hidden rounded-xl border border-line bg-white shadow-card">

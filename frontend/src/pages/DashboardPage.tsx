@@ -49,13 +49,13 @@ export function DashboardPage() {
       <div className="relative z-10 space-y-6">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <MetricCard value={trips.length} label="Active Trips" icon={<Plane />} accent="cyan" onClick={() => navigate('bookings')}
-            sub={<>{trips.length - affectedTrips} On Track <span className="mx-1.5 text-line-strong">|</span> {affectedTrips} Affected</>} />
+            sub={<>{trips.length - affectedTrips} On Track <span aria-hidden="true" className="mx-1.5 text-ink-muted">|</span> {affectedTrips} Affected</>} />
           <MetricCard value={trip.healthScore} suffix="%" label="Trip Health Score" icon={<ShieldCheck />} accent="green" onClick={() => navigate('trip')}
             sub={healthDelta != null && healthDelta !== 0
               ? <span className={healthDelta > 0 ? 'pill bg-safe-light text-safe' : 'pill bg-danger-light text-danger'}><ArrowUp className={healthDelta > 0 ? 'h-3 w-3' : 'h-3 w-3 rotate-180'} />{healthDelta > 0 ? '+' : ''}{healthDelta}%</span>
               : 'Current trip'} />
           <MetricCard value={disruptions} label="Disruptions Detected" icon={<AlertCircle />} accent="red" onClick={() => navigate('live')}
-            sub={<>{resolved} Resolved <span className="mx-1.5 text-line-strong">|</span> {disruptions - resolved} In Progress</>} />
+            sub={<>{resolved} Resolved <span aria-hidden="true" className="mx-1.5 text-ink-muted">|</span> {disruptions - resolved} In Progress</>} />
           <MetricCard value={savings} prefix="₹ " label="Potential Savings" icon={<WalletCards />} accent="amber" onClick={() => navigate('claims')} sub="Through rebooking & claims" />
         </div>
 
@@ -84,7 +84,7 @@ export function DashboardPage() {
                       <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-ink-muted">
                         <span>{formatDateRange(trip.startDate, trip.endDate)}</span>
                         <span className="h-4 w-px bg-line-strong" />
-                        <span className="pill bg-brand-light text-brand">{tripType(trip)}</span>
+                        <span className="pill bg-brand-light text-brand-dark">{tripType(trip)}</span>
                       </div>
                     </>
                   )}
@@ -115,7 +115,7 @@ export function DashboardPage() {
             </section>
 
             <RouteMap stops={journey.stops} legs={journey.legs} maxZoom={5} padding={36} className="h-[240px] rounded-card border border-line shadow-card sm:h-[260px]">
-              <button onClick={() => navigate('live')} className="absolute bottom-4 left-4 z-[500] flex items-center gap-2 rounded-xl border border-white/25 bg-ink/70 px-3 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-ink/85">
+              <button onClick={() => navigate('live')} className="touch-height absolute bottom-4 left-4 z-[500] flex items-center gap-2 rounded-xl border border-white/25 bg-ink/70 px-3 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-ink/85">
                 <span className="h-2 w-2 rounded-full bg-safe" /> Live Tracking
               </button>
             </RouteMap>

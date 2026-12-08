@@ -29,10 +29,10 @@ export const statusTone: Record<NodeStatus, Tone> = {
 };
 
 export const toneClasses: Record<Tone, { pill: string; icon: string; text: string; solid: string; hex: string }> = {
-  safe: { pill: 'bg-safe-light text-safe', icon: 'bg-safe-light text-safe', text: 'text-safe', solid: 'bg-safe', hex: '#16A34A' },
-  risk: { pill: 'bg-risk-light text-risk-dark', icon: 'bg-risk-light text-risk', text: 'text-risk-dark', solid: 'bg-risk', hex: '#F59E0B' },
-  danger: { pill: 'bg-danger-light text-danger-dark', icon: 'bg-danger-light text-danger', text: 'text-danger', solid: 'bg-danger', hex: '#EF4444' },
-  brand: { pill: 'bg-brand-light text-brand', icon: 'bg-brand-light text-brand', text: 'text-brand', solid: 'bg-brand', hex: '#1F6BFF' },
+  safe: { pill: 'bg-safe-light text-safe-dark', icon: 'bg-safe-light text-safe-dark', text: 'text-safe-dark', solid: 'bg-safe', hex: '#16A34A' },
+  risk: { pill: 'bg-risk-light text-risk-dark', icon: 'bg-risk-light text-risk-dark', text: 'text-risk-dark', solid: 'bg-risk', hex: '#F59E0B' },
+  danger: { pill: 'bg-danger-light text-danger-dark', icon: 'bg-danger-light text-danger-dark', text: 'text-danger-dark', solid: 'bg-danger', hex: '#EF4444' },
+  brand: { pill: 'bg-brand-light text-brand-dark', icon: 'bg-brand-light text-brand-dark', text: 'text-brand-dark', solid: 'bg-brand', hex: '#1F6BFF' },
   ai: { pill: 'bg-ai-light text-ai', icon: 'bg-ai-light text-ai', text: 'text-ai', solid: 'bg-ai', hex: '#7C3AED' },
   muted: { pill: 'bg-canvas text-ink-muted', icon: 'bg-canvas text-ink-muted', text: 'text-ink-muted', solid: 'bg-ink-faint', hex: '#8A97AD' },
 };

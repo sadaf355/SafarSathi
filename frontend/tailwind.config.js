@@ -18,9 +18,9 @@ export default {
         line: { DEFAULT: '#E5EBF4', strong: '#D5DEEB' },
         brand: { DEFAULT: '#1F6BFF', dark: '#1554D8', light: '#E8F0FF', cyan: '#12B5E5' },
         // Status tokens: green = on track, amber = at risk, red = disrupted, purple = AI
-        safe: { DEFAULT: '#16A34A', light: '#E7F7EE' },
-        risk: { DEFAULT: '#F59E0B', dark: '#C77A05', light: '#FFF4E0' },
-        danger: { DEFAULT: '#EF4444', dark: '#D52C2C', light: '#FDECEC' },
+        safe: { DEFAULT: '#16A34A', dark: '#146C33', light: '#E7F7EE' },
+        risk: { DEFAULT: '#F59E0B', dark: '#9A5B00', light: '#FFF4E0' },
+        danger: { DEFAULT: '#EF4444', dark: '#B91C1C', light: '#FDECEC' },
         ai: { DEFAULT: '#7C3AED', light: '#F1EAFE' },
         // Legacy aliases still used by the trip modals and dependency graph
         'safar-navy': '#0B1B3A', 'safar-blue': '#1F6BFF', 'safar-sky': '#12B5E5',

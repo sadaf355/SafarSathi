@@ -22,7 +22,7 @@ export function Breadcrumbs({ crumbs, className }: { crumbs: Crumb[]; className?
             <li key={`${crumb.label}-${i}`} className="flex items-center gap-1.5">
               {i > 0 && <ChevronRight className="h-3.5 w-3.5 text-ink-faint" aria-hidden="true" />}
               {crumb.route && !last ? (
-                <button onClick={() => navigate(crumb.route!)} className="flex items-center gap-1 rounded-md font-medium transition hover:text-brand">
+                <button onClick={() => navigate(crumb.route!)} className="touch-height flex items-center gap-1 rounded-md font-medium transition hover:text-brand">
                   {i === 0 && <Home className="h-3.5 w-3.5" aria-hidden="true" />}
                   {crumb.label}
                 </button>
@@ -53,7 +53,7 @@ export function ActiveTripBadge({ className }: { className?: string }) {
   return (
     <button
       onClick={() => navigate('trip')}
-      className={cn('inline-flex max-w-full items-center gap-2 rounded-full border border-line bg-white/85 px-3 py-1.5 text-xs font-semibold text-ink-soft shadow-card backdrop-blur transition hover:border-brand/30 hover:text-brand', className)}
+      className={cn('touch-height inline-flex max-w-full items-center gap-2 rounded-full border border-line bg-white/85 px-3 py-1.5 text-xs font-semibold text-ink-soft shadow-card backdrop-blur transition hover:border-brand/30 hover:text-brand', className)}
       aria-label={`Active trip ${trip.route}: ${status.label}. Open itinerary`}
     >
       <span className={cn('h-2 w-2 shrink-0 rounded-full', status.dot)} aria-hidden="true" />
